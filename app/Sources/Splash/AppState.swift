@@ -1,3 +1,4 @@
+// Modified from upstream Splash for the Splash 自在版 fork, 2026-12-18.
 import AppKit
 import Foundation
 import Observation
@@ -646,7 +647,8 @@ final class AppState {
     private var target: ChatTarget? {
         guard server.phase == .ready, let model = server.model else { return nil }
         return ChatTarget(url: server.settings.url, model: model, acceptsImages: server.acceptsImages, effort: effort,
-                          context: server.context, apiKey: server.settings.apiKey)
+                          context: server.context, apiKey: server.settings.apiKey,
+                          webSearchEnabled: defaults.bool(forKey: "webSearchEnabled"))
     }
 
     /// The reasoning effort messages to the model that runs ask for, as chosen for it; empty for

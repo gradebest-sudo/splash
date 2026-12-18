@@ -1,4 +1,5 @@
 // swift-tools-version: 6.2
+// Modified from upstream Splash for the Splash 自在版 fork, 2026-12-18.
 // The Splash desktop app: a window and a menu bar item around `splash serve`.
 // `make app` builds it and assembles Splash.app around the packaged runtime.
 
@@ -6,6 +7,7 @@ import PackageDescription
 
 let package = Package(
     name: "Splash",
+    defaultLocalization: "en",
     platforms: [.macOS("26.4")],
     dependencies: [
         // Updates the app from the appcast of the GitHub releases (docs/package.md, Updates).
@@ -22,7 +24,7 @@ let package = Package(
             dependencies: [.product(name: "Sparkle", package: "Sparkle"), .product(name: "SwiftTerm", package: "SwiftTerm")],
             path: "Sources/Splash",
             // The Chat's transcript is a web page, in Transcript/.
-            resources: [.copy("Transcript")],
+            resources: [.copy("Transcript"), .process("Resources")],
             // Where the executable finds Sparkle.framework: in Contents/Frameworks of Splash.app, and
             // beside it in .build, for a build run from there.
             linkerSettings: [.unsafeFlags(["-Xlinker", "-rpath", "-Xlinker", "@executable_path/../Frameworks",

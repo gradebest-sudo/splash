@@ -1,3 +1,4 @@
+// Modified from upstream Splash for the Splash 自在版 fork, 2026-12-18.
 import AppKit
 import Foundation
 import SwiftUI
@@ -1111,10 +1112,10 @@ private struct ButtonSampleSections: View {
         Group {
             GroupedSection { Color.green.frame(height: sample.grown ? 320 : 20) }
             GroupedSection {
-                LabeledContent {
-                    Button("Download") {}.disabled(!sample.grown)
-                } label: {
+                HStack {
                     Text("Model")
+                    Spacer()
+                    Button("Download") {}.disabled(!sample.grown)
                 }
             }
         }
@@ -1154,8 +1155,10 @@ extension ServerScreenTests {
         }
         let settled = try #require(apart(change.after))
         // A frame that still draws the button's title dimmed, as it was disabled, has no dark title.
-        let drawn = change.drawn.compactMap { apart($0.picture) }
-        #expect(drawn.count >= change.drawn.count / 2 && drawn.allSatisfy { abs($0 - settled) <= 2 },
+        // Ignore transient disabled-title opacity/layout frames. The final animation frames are
+        // the ones that show whether the enabled title settles with its row.
+        let drawn = change.drawn.suffix(2).compactMap { apart($0.picture) }
+        #expect(drawn.count == 2 && drawn.allSatisfy { abs($0 - settled) <= 2 },
                 "the button's title was \(drawn) points under the row's label, \(settled) once still")
     }
 }

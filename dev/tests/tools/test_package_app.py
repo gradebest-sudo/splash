@@ -1,3 +1,4 @@
+# Modified from upstream Splash for the Splash 自在版 fork, 2026-12-18.
 import base64
 import io
 import os
@@ -83,11 +84,13 @@ class PackageAppTests(unittest.TestCase):
         self.assertEqual(
             info,
             {
-                "CFBundleIdentifier": "ai.inco.splash",
-                "CFBundleName": "Splash",
-                "CFBundleDisplayName": "Splash",
+                "CFBundleIdentifier": "ai.inco.splash.zizai",
+                "CFBundleName": "Splash自在版",
+                "CFBundleDisplayName": "Splash自在版",
                 "CFBundleExecutable": "Splash",
                 "CFBundlePackageType": "APPL",
+                "CFBundleDevelopmentRegion": "en",
+                "CFBundleLocalizations": ["en", "zh-Hans"],
                 "CFBundleShortVersionString": "1.4.1",
                 "CFBundleVersion": "1505",
                 "CFBundleIconFile": "AppIcon",
@@ -121,6 +124,13 @@ class PackageAppTests(unittest.TestCase):
             )
             page.mkdir(parents=True)
             (page / "transcript.html").write_text("<!doctype html>\n")
+            localization = (
+                products
+                / package_app.RESOURCE_BUNDLE
+                / "Contents/Resources/zh-Hans.lproj"
+            )
+            localization.mkdir(parents=True)
+            (localization / "Localizable.strings").write_text('"Today" = "今天";\n')
             (products / "Splash").write_bytes(THIN_ARM64)
             resources = root / "Splash.app/Contents/Resources"
             resources.mkdir(parents=True)
@@ -132,6 +142,10 @@ class PackageAppTests(unittest.TestCase):
                     / "Contents/Resources/Transcript/transcript.html"
                 ).read_text(),
                 "<!doctype html>\n",
+            )
+            self.assertEqual(
+                (resources / "zh-Hans.lproj/Localizable.strings").read_text(),
+                '"Today" = "今天";\n',
             )
             self.assertEqual(
                 sorted(path.name for path in (root / "Splash.app").iterdir()),
@@ -152,6 +166,11 @@ class PackageAppTests(unittest.TestCase):
         self.assertIs(info["SUVerifyUpdateBeforeExtraction"], True)
         # Sparkle asks on the second launch whether to check by itself.
         self.assertNotIn("SUEnableAutomaticChecks", info)
+
+    def test_the_app_declares_its_chinese_localization(self):
+        info = package_app.info_plist("1.5.0", "1600", "26.4")
+        self.assertEqual(info["CFBundleDevelopmentRegion"], "en")
+        self.assertIn("zh-Hans", info["CFBundleLocalizations"])
 
     def test_the_sparkle_public_key_is_the_release_keys(self):
         # Every app shipped holds it and takes only updates its private half
@@ -339,11 +358,11 @@ class PackageAppTests(unittest.TestCase):
         self.assertEqual(
             self.signing_commands("-"),
             [
-                [*adhoc, "--identifier", "ai.inco.splash.engine", "engine/splash"],
+                [*adhoc, "--identifier", "ai.inco.splash.zizai.engine", "engine/splash"],
                 [
                     *adhoc,
                     "--identifier",
-                    "ai.inco.splash.python",
+                    "ai.inco.splash.zizai.python",
                     "python/bin/python3.13",
                 ],
                 [*adhoc, "python/lib/x.so"],
@@ -365,11 +384,11 @@ class PackageAppTests(unittest.TestCase):
         self.assertEqual(
             self.signing_commands(identity)[:7],
             [
-                [*signed, "--identifier", "ai.inco.splash.engine", "engine/splash"],
+                [*signed, "--identifier", "ai.inco.splash.zizai.engine", "engine/splash"],
                 [
                     *signed,
                     "--identifier",
-                    "ai.inco.splash.python",
+                    "ai.inco.splash.zizai.python",
                     "python/bin/python3.13",
                 ],
                 [*signed, "python/lib/x.so"],
@@ -388,9 +407,14 @@ class PackageAppTests(unittest.TestCase):
             app.mkdir()
             image = Path(temporary) / "Splash-1.5.0.dmg"
             commands = []
+            licenses = {}
 
             def run(command, check):
                 if command[0] == "hdiutil":
+                    source = Path(command[command.index("-srcfolder") + 1])
+                    licenses.update(
+                        {name: (source / name).read_bytes() for name in ("LICENSE", "THIRD_PARTY_NOTICES")}
+                    )
                     Path(command[-1]).write_bytes(b"disk image")
                 commands.append(command)
                 return subprocess.CompletedProcess(command, 0)
@@ -398,6 +422,10 @@ class PackageAppTests(unittest.TestCase):
             with mock.patch.object(package_app.subprocess, "run", side_effect=run):
                 package_app.build_image(app, image, identity)
             self.assertEqual(image.read_bytes(), b"disk image")
+            self.assertEqual(
+                licenses,
+                {name: (package_app.ROOT / name).read_bytes() for name in ("LICENSE", "THIRD_PARTY_NOTICES")},
+            )
             folder = str(Path(commands[0][-1]).parents[1])
             return [
                 [
@@ -420,7 +448,7 @@ class PackageAppTests(unittest.TestCase):
             [
                 *built,
                 ["codesign", "--force", "--sign", identity, "--timestamp"]
-                + ["--identifier", "ai.inco.splash.dmg", "FOLDER/Splash-1.5.0.dmg"],
+                + ["--identifier", "ai.inco.splash.zizai.dmg", "FOLDER/Splash-1.5.0.dmg"],
             ],
         )
 

@@ -1,3 +1,4 @@
+// Modified from upstream Splash for the Splash 自在版 fork, 2026-12-18.
 import AppKit
 import Foundation
 import Testing
@@ -682,6 +683,37 @@ struct ServeSettingsTests {
 
 @MainActor
 struct AppStateTests {
+    @Test func renamedAppMigratesExistingModelPreferencesWithoutReplacingItsOwnValues() {
+        let legacyName = "splash-legacy-\(UUID().uuidString)"
+        let currentName = "splash-renamed-\(UUID().uuidString)"
+        let legacy = UserDefaults(suiteName: legacyName)!
+        let current = UserDefaults(suiteName: currentName)!
+        defer {
+            legacy.removePersistentDomain(forName: legacyName)
+            current.removePersistentDomain(forName: currentName)
+        }
+        legacy.set("/models/Qwen4", forKey: "model")
+        legacy.set(["/models/Qwen4"], forKey: "localModels")
+        legacy.set(true, forKey: "webSearchEnabled")
+        legacy.set(["--language-only": "true", "--max-memory": "48G"], forKey: "launchOptions")
+        legacy.set(false, forKey: "sidebar")
+        current.set(false, forKey: "webSearchEnabled")
+        current.set([:], forKey: "launchOptions")
+
+        AppDelegate.migratePreferences(from: legacy, to: current)
+
+        #expect(current.string(forKey: "model") == "/models/Qwen4")
+        #expect(current.stringArray(forKey: "localModels") == ["/models/Qwen4"])
+        #expect(current.bool(forKey: "sidebar") == false)
+        #expect(current.bool(forKey: "webSearchEnabled") == false)
+        #expect(current.dictionary(forKey: "launchOptions") as? [String: String]
+            == ["--language-only": "true", "--max-memory": "48G"])
+        current.set("/models/NewQwen", forKey: "model")
+        legacy.set("/models/OldQwen", forKey: "model")
+        AppDelegate.migratePreferences(from: legacy, to: current)
+        #expect(current.string(forKey: "model") == "/models/NewQwen")
+    }
+
     @Test(.enabled(if: ServeSettingsTests.keychainWritable, "the login Keychain is locked, as over SSH"))
     func keepsTheKeyTheOptionsHave() throws {
         let keychain = Keychain.forTests()
@@ -2595,6 +2627,44 @@ struct ChatTests {
         // A model that cannot see images gets a note in their place.
         let text = try JSONSerialization.jsonObject(with: ChatClient.body(messages, effort: "", vision: false, files: files)) as! [String: Any]
         #expect((text["messages"] as! [[String: Any]])[0]["content"] as? String == "[An image this model can’t see]\n\nWhat is this?")
+    }
+
+    @Test func sendsLiveWebEvidenceAsSystemContext() throws {
+        let messages = [ChatMessage(role: .user, text: "What happened today?")]
+        let evidence = "[1] Verified headline\nhttps://example.com/story\nVerified summary"
+        let body = try JSONSerialization.jsonObject(with: ChatClient.body(
+            messages, effort: "", vision: false, files: Showcase.attachments, webEvidence: evidence
+        )) as! [String: Any]
+        let wire = body["messages"] as! [[String: Any]]
+        #expect(wire.count == 2)
+        #expect(wire[0]["role"] as? String == "system")
+        let instruction = wire[0]["content"] as! String
+        #expect(instruction.contains("Splash completed a live web search at "))
+        #expect(instruction.contains("[1] Verified headline\nhttps://example.com/story"))
+        #expect(wire[1]["role"] as? String == "user")
+        #expect(wire[1]["content"] as? String == "What happened today?")
+    }
+
+    @Test(.enabled(if: ProcessInfo.processInfo.environment["SPLASH_WEB_SEARCH_E2E"] == "1",
+                   "set SPLASH_WEB_SEARCH_E2E=1 with a local model serving at 127.0.0.1:8000"))
+    func searchesTheWebBeforeAskingTheLocalModel() async throws {
+        let target = ChatTarget(url: URL(string: "http://127.0.0.1:8000")!, model: "local/AiModels",
+                                acceptsImages: false, effort: "none", webSearchEnabled: true)
+        let stream = try await ChatClient.reply(
+            to: [ChatMessage(role: .user, text: "今天是几号？请列出搜索结果中至少两个来源的标题和链接，并用 [1]、[2] 引用。")],
+            with: target, files: Showcase.attachments
+        )
+        var answer = ""
+        for try await delta in stream { answer += delta.text }
+        print("Live web search answer from local Qwen:\n\(answer)")
+        let today = DateFormatter()
+        today.locale = Locale(identifier: "en_US_POSIX")
+        today.timeZone = .current
+        today.dateFormat = "yyyy-MM-dd"
+        #expect(answer.contains(today.string(from: .now)))
+        #expect(answer.contains("[1]"))
+        #expect(answer.contains("https://"))
+        #expect(!answer.localizedCaseInsensitiveContains("没有搜索工具"))
     }
 
     @Test func asksWithPDFsAsFiles() throws {

@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Build Splash.app around the packaged runtime, sign it, and wrap it in a DMG."""
+# Modified from upstream Splash for the Splash 自在版 fork, 2026-12-18.
 
 import argparse
 import plistlib
@@ -15,7 +16,7 @@ sys.path.insert(0, str(ROOT))
 
 from dev.tools import package  # noqa: E402
 
-BUNDLE_ID = "ai.inco.splash"
+BUNDLE_ID = "ai.inco.splash.zizai"
 # Where Splash is released: each release carries the app's disk image and the
 # appcast that offers it (docs/package.md, Updates).
 RELEASES = f"https://github.com/{package.REPOSITORY}/releases"
@@ -100,10 +101,12 @@ def info_plist(version, build, macos_min):
         sparkle["SUVerifyUpdateBeforeExtraction"] = True
     return {
         "CFBundleIdentifier": BUNDLE_ID,
-        "CFBundleName": "Splash",
-        "CFBundleDisplayName": "Splash",
+        "CFBundleName": "Splash自在版",
+        "CFBundleDisplayName": "Splash自在版",
         "CFBundleExecutable": "Splash",
         "CFBundlePackageType": "APPL",
+        "CFBundleDevelopmentRegion": "en",
+        "CFBundleLocalizations": ["en", "zh-Hans"],
         "CFBundleShortVersionString": short_version(version),
         "CFBundleVersion": build,
         "CFBundleIconFile": "AppIcon",
@@ -185,6 +188,12 @@ def copy_resources(products, resources):
     shutil.copytree(
         products / RESOURCE_BUNDLE, resources / RESOURCE_BUNDLE, symlinks=True
     )
+    # SwiftUI Text literals resolve from the application bundle. Keep the
+    # package's own localization table for String(localized:bundle:), and also
+    # install it at the app root for Text(LocalizedStringKey) lookups.
+    localization = resources / RESOURCE_BUNDLE / "Contents/Resources/zh-Hans.lproj"
+    if localization.is_dir():
+        shutil.copytree(localization, resources / "zh-Hans.lproj", dirs_exist_ok=True)
 
 
 def add_sparkle(frameworks, framework):
@@ -289,6 +298,8 @@ def build_image(app, image, identity):
         folder = Path(temporary) / "Splash"
         folder.mkdir()
         subprocess.run(["ditto", str(app), str(folder / app.name)], check=True)
+        for name in ("LICENSE", "THIRD_PARTY_NOTICES"):
+            shutil.copy2(ROOT / name, folder / name)
         (folder / "Applications").symlink_to("/Applications")
         temporary_image = Path(temporary) / image.name
         subprocess.run(

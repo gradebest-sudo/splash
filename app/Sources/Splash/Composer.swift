@@ -1,3 +1,4 @@
+// Modified from upstream Splash for the Splash 自在版 fork, 2026-12-18.
 import AppKit
 import PDFKit
 import SwiftUI
@@ -309,6 +310,7 @@ struct Composer: View {
     @Environment(\.colorScheme) private var colorScheme
     @Bindable var draft: Draft
     @State private var picking = false
+    @AppStorage("webSearchEnabled") private var webSearchEnabled = false
 
     var body: some View {
         let images = state.server.acceptsImages
@@ -350,6 +352,16 @@ struct Composer: View {
                         .transition(Motion.comingAndGoing)
                 }
                 EffortMenu()
+                Toggle(isOn: $webSearchEnabled) { Image(systemName: "globe") }
+                    .toggleStyle(.button)
+                    .help(String(localized: "Search the web before answering", bundle: .module))
+                    .accessibilityLabel(String(localized: "Search the web", bundle: .module))
+                Button {
+                    NSApplication.shared.sendAction(Selector(("startDictation:")), to: nil, from: nil)
+                } label: { Image(systemName: "mic") }
+                    .foregroundStyle(.secondary)
+                    .help(String(localized: "Start voice input (macOS Dictation)", bundle: .module))
+                    .accessibilityLabel(String(localized: "Start voice input", bundle: .module))
                 // Send turns into Stop at once, as a control's title changes, or as the composer moves
                 // with a new chat's first message: on an animation of its own, the button moved
                 // apart from the composer, ahead of it.

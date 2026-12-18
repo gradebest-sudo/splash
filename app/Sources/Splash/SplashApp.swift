@@ -1,3 +1,4 @@
+// Modified from upstream Splash for the Splash 自在版 fork, 2026-12-18.
 import AppKit
 import SwiftUI
 
@@ -11,6 +12,7 @@ struct SplashApp: App {
         Window("Splash", id: "main") {
             MainView()
                 .environment(state)
+                .environment(\.locale, Locale(identifier: "zh-Hans"))
         }
         .defaultSize(width: 1120, height: 780)
         .commands { SplashCommands(state: state, updates: updates) }
@@ -125,7 +127,37 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             alert.runModal()
             exit(1)
         }
-        self.init(state: AppState(runtime: runtime, folders: .user, keychain: .app, defaults: .standard, shell: { .login }))
+        let defaults = Self.applicationDefaults()
+        self.init(state: AppState(runtime: runtime, folders: .user, keychain: .app, defaults: defaults, shell: { .login }))
+    }
+
+    /// Keeps the existing local models and preferences when this separately named app is the
+    /// renamed Splash build. Existing chats, logs, runtime and Keychain entries already share
+    /// their original locations; UserDefaults alone is scoped to the new bundle identifier.
+    static func migratePreferences(from legacy: UserDefaults, to current: UserDefaults) {
+        let marker = "_legacySplashPreferencesMigrated"
+        guard !current.bool(forKey: marker) else { return }
+        for (key, value) in legacy.dictionaryRepresentation() {
+            guard let existing = current.object(forKey: key) else {
+                current.set(value, forKey: key)
+                continue
+            }
+            // A first launch before the migration was added can leave an empty options dictionary
+            // in the new domain. Bring over the old options while keeping any values already set
+            // in the renamed app.
+            if let oldValues = value as? [String: Any], let newValues = existing as? [String: Any] {
+                current.set(oldValues.merging(newValues) { _, currentValue in currentValue }, forKey: key)
+            }
+        }
+        current.set(true, forKey: marker)
+    }
+
+    private static func applicationDefaults() -> UserDefaults {
+        let current = UserDefaults.standard
+        guard Bundle.main.bundleIdentifier == "ai.inco.splash.zizai",
+              let legacy = UserDefaults(suiteName: "ai.inco.splash") else { return current }
+        migratePreferences(from: legacy, to: current)
+        return current
     }
 
     init(state: AppState) {

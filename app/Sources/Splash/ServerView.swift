@@ -1,3 +1,4 @@
+// Modified from upstream Splash for the Splash 自在版 fork, 2026-12-18.
 import SwiftUI
 import UniformTypeIdentifiers
 
@@ -852,13 +853,7 @@ private struct SuggestedRow: View {
     let lead: Bool
 
     var body: some View {
-        LabeledContent {
-            Button("Download") { state.download(variant.id) }
-                .disabled(state.installer.running || !state.ready)
-                .help(state.downloadStatus.map { "One at a time: \($0)" } ?? "")
-                .prominent(lead)
-        } label: {
-            // The anatomy of a model row.
+        HStack(alignment: .center) {
             VStack(alignment: .leading, spacing: 2) {
                 Text(variant.name)
                 Text(([recommended ? "Recommended" : nil, variant.about, Format.size(Format.gigabytes(variant.size))]
@@ -866,6 +861,11 @@ private struct SuggestedRow: View {
                     .font(.callout)
                     .foregroundStyle(.secondary)
             }
+            Spacer(minLength: 16)
+            Button("Download") { state.download(variant.id) }
+                .disabled(state.installer.running || !state.ready)
+                .help(state.downloadStatus.map { "One at a time: \($0)" } ?? "")
+                .prominent(lead)
         }
         .help(variant.id)
         .contextMenu { CopyModelID(id: variant.id) }
