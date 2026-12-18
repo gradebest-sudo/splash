@@ -71,7 +71,7 @@ struct Attachment: Codable, Identifiable, Equatable, Sendable {
 
     /// Its pages, where they are known, and its size, as a PDF's chip says them.
     var details: String {
-        [pages.map { $0 == 1 ? "1 page" : "\($0) pages" }, Format.size(Int64(bytes))].compactMap { $0 }.joined(separator: " · ")
+        [pages.map { $0 == 1 ? "1 页" : "\($0) 页" }, Format.size(Int64(bytes))].compactMap { $0 }.joined(separator: " · ")
     }
 }
 
@@ -192,7 +192,7 @@ final class ChatStore {
 
     init(folder: URL) {
         self.folder = folder
-        attachments = folder.appending(path: "Attachments")
+        attachments = folder.appending(path: "附件")
         drafts = folder.appending(path: "Drafts.plist")
         let files = (try? FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil)) ?? []
         let kept = files.filter { $0.pathExtension == "json" }
@@ -339,7 +339,7 @@ final class ChatStore {
     /// A chat's title until the model sums it up (`title`): the first line of its first message,
     /// or, for attachments alone, the first PDF's name, else Image.
     static func firstLine(_ text: String, attachments: [Attachment] = []) -> String {
-        let line = text.split(separator: "\n").first.map(String.init) ?? attachments.lazy.compactMap(\.name).first ?? "Image"
+        let line = text.split(separator: "\n").first.map(String.init) ?? attachments.lazy.compactMap(\.name).first ?? "图片"
         return String(line.prefix(80))
     }
 
@@ -437,7 +437,7 @@ final class ChatStore {
                     answer.reasoningTokens = delta.reasoningTokens ?? answer.reasoningTokens
                     read = delta.read ?? read
                     // Asked for no limit, a reply runs to the end of the context.
-                    if delta.cut { answer.error = "The reply reached the end of the model’s context." }
+                    if delta.cut { answer.error = "回复已到达模型上下文的末尾。" }
                     // An answer asked again is its chat's once it says something.
                     if !answer.isEmpty { self?.keep() }
                     // A redraw per token would be wasted work: the page lets out what comes at an
@@ -542,7 +542,7 @@ final class ChatStore {
         for index in conversation.messages.indices where conversation.messages[index].role == .assistant
             && conversation.messages[index].isEmpty && conversation.messages[index].error == nil
             && conversation.messages[index].stopped != true {
-            conversation.messages[index].error = "The reply was interrupted."
+            conversation.messages[index].error = "回复被中断。"
         }
         return conversation
     }
@@ -584,7 +584,7 @@ enum ChatClient {
         }
         struct Count: Decodable { let input_tokens: Int }
         guard let count = try? JSONDecoder().decode(Count.self, from: data), count.input_tokens >= 0 else {
-            throw Failure(errorDescription: "The model returned an invalid token count.")
+            throw Failure(errorDescription: "模型返回了无效的 token 数。")
         }
         return count.input_tokens
     }
@@ -647,7 +647,7 @@ enum ChatClient {
                         case nil: continue
                         }
                     }
-                    throw Failure(errorDescription: "The connection closed before the reply ended.")
+                    throw Failure(errorDescription: "回复结束前连接已关闭。")
                 } catch {
                     continuation.finish(throwing: error)
                 }
@@ -802,17 +802,17 @@ enum ChatClient {
         guard let problem = try? JSONDecoder().decode(Body.self, from: data).error else { return nil }
         guard problem.code == "context_length_exceeded", problem.message.hasPrefix("prompt exceeds the context window")
         else { return problem.message }
-        let context = server.context.map { "the model’s \(ContextLength.figure($0))-token context" } ?? "the model’s context"
+        let context = server.context.map { "模型的 \(ContextLength.figure($0)) token 上下文" } ?? "模型的上下文"
         // A new chat leaves the earlier messages behind; a first message has none to leave.
-        return messages.count == 1 ? "This message is longer than \(context)."
-            : "This chat is longer than \(context). Start a new chat to continue."
+        return messages.count == 1 ? "此消息超过了 \(context)。"
+            : "此聊天超过了 \(context)。请新建聊天继续。"
     }
 
     /// What a model that sees no attachments is told in their place.
     private static func unseen(_ attachments: [Attachment]) -> String {
         let images = attachments.count { $0.kind == .image }, pdfs = attachments.count { $0.kind == .pdf }
-        let notes = [images == 1 ? "[An image this model can’t see]" : images > 1 ? "[\(images) images this model can’t see]" : nil,
-                     pdfs == 1 ? "[A PDF this model can’t read]" : pdfs > 1 ? "[\(pdfs) PDFs this model can’t read]" : nil]
+        let notes = [images == 1 ? "[此模型无法查看的图片]" : images > 1 ? "[\(images) 张此模型无法查看的图片]" : nil,
+                     pdfs == 1 ? "[此模型无法读取的 PDF]" : pdfs > 1 ? "[\(pdfs) 个此模型无法读取的 PDF]" : nil]
         return notes.compactMap { $0 }.joined(separator: " ")
     }
 

@@ -40,18 +40,18 @@ struct ChatScreen: View {
                 .sharedBackgroundVisibility(.hidden)
             }
         }
-        .alert("Rename Chat", isPresented: Binding(
+        .alert("重命名聊天", isPresented: Binding(
             get: { renaming != nil }, set: { if !$0 { renaming = nil } }
         ), presenting: renaming) { conversation in
-            TextField("Name", text: $name)
-            Button("Rename") { state.chats.rename(conversation.id, to: name) }
+            TextField("名称", text: $name)
+            Button("重命名") { state.chats.rename(conversation.id, to: name) }
                 .disabled(name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
-            Button("Cancel", role: .cancel) {}
+            Button("取消", role: .cancel) {}
         }
         .confirmationDialog(deletion?.title ?? "", isPresented: Binding(
             get: { deletion != nil }, set: { if !$0 { deletion = nil } }
         ), presenting: deletion) { deletion in
-            Button("Delete", role: .destructive) {
+            Button("删除", role: .destructive) {
                 state.delete(deletion.ids)
                 // Those picked, deleted, end the picking; another chat deleted leaves the rest.
                 if picked == deletion.ids { picked = nil } else { picked?.subtract(deletion.ids) }
@@ -64,12 +64,12 @@ struct ChatScreen: View {
     /// What can be done with a chat, as its title in the window's top row, its row's menu and a right
     /// click on its row give it: pin it to the list's top, or take it off there; rename it; delete it.
     @ViewBuilder private func actions(for conversation: Conversation) -> some View {
-        Button(conversation.pinned == nil ? "Pin" : "Unpin") { state.chats.pin(conversation.id, conversation.pinned == nil) }
-        Button("Rename…") {
+        Button(conversation.pinned == nil ? "置顶" : "取消置顶") { state.chats.pin(conversation.id, conversation.pinned == nil) }
+        Button("重命名…") {
             name = conversation.title
             renaming = conversation
         }
-        Button("Delete…", role: .destructive) { deletion = ChatDeletion([conversation]) }
+        Button("删除…", role: .destructive) { deletion = ChatDeletion([conversation]) }
     }
 }
 
@@ -124,7 +124,7 @@ private struct ChatTitle<Actions: View>: View {
     private var menu: some View {
         Menu(content: actions) {
             HStack(spacing: 5) {
-                Text(conversation.title.isEmpty ? "New Chat" : conversation.title)
+                Text(conversation.title.isEmpty ? "新建聊天" : conversation.title)
                     .font(.body.weight(.medium))
                     .lineLimit(1)
                 Image(systemName: "chevron.down")
@@ -137,9 +137,9 @@ private struct ChatTitle<Actions: View>: View {
         .menuStyle(.button)
         .buttonStyle(HoverStyle(padding: EdgeInsets()))
         .menuIndicator(.hidden)
-        .help("Pin, Rename or Delete This Chat")
-        .accessibilityLabel(conversation.title.isEmpty ? "New Chat" : conversation.title)
-        .accessibilityHint("Pins, renames or deletes this chat")
+        .help("置顶、重命名或删除此聊天")
+        .accessibilityLabel(conversation.title.isEmpty ? "新建聊天" : conversation.title)
+        .accessibilityHint("置顶、重命名或删除此聊天")
     }
 }
 
@@ -246,11 +246,11 @@ struct ChatDeletion {
     init(_ chats: [Conversation]) {
         ids = Set(chats.map(\.id))
         if chats.count == 1 {
-            title = "Delete this chat?"
-            message = "“\(chats[0].title)” will be deleted from this Mac."
+            title = "要删除这个聊天吗？"
+            message = "“\(chats[0].title)” 将从这台 Mac 上删除。"
         } else {
-            title = "Delete \(chats.count) chats?"
-            message = "They will be deleted from this Mac."
+            title = "要删除 \(chats.count) 个聊天吗？"
+            message = "它们将从这台 Mac 上删除。"
         }
     }
 }
@@ -262,12 +262,12 @@ struct ChatSection: Identifiable {
 
         var title: String {
             switch self {
-            case .pinned: "Pinned"
-            case .today: "Today"
-            case .yesterday: "Yesterday"
-            case .week: "Previous 7 Days"
-            case .month: "Previous 30 Days"
-            case .older: "Older"
+            case .pinned: "已置顶"
+            case .today: "今天"
+            case .yesterday: "昨天"
+            case .week: "最近 7 天"
+            case .month: "最近 30 天"
+            case .older: "更早"
             }
         }
     }
@@ -320,18 +320,18 @@ private struct ChatList<Actions: View>: View {
                 state.newChat()
                 state.draft.focus()
             } label: {
-                Label("New Chat", systemImage: "plus")
+                Label("新建聊天", systemImage: "plus")
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .contentShape(.rect)
             }
             .buttonStyle(HoverStyle(padding: EdgeInsets(top: 6, leading: 8, bottom: 6, trailing: 8)))
-            .help("New Chat (⌘N)")
+            .help("新建聊天 (⌘N)")
             .padding(.horizontal, 10)
             .padding(.top, 10)
             .padding(.bottom, 4)
             HStack(spacing: 6) {
                 Image(systemName: "magnifyingglass").foregroundStyle(.secondary)
-                TextField("Search", text: $query, prompt: Text("Search"))
+                TextField("搜索", text: $query, prompt: Text("搜索"))
                     .textFieldStyle(.plain)
                     // Esc clears it, as it does a search field.
                     .onExitCommand { query = "" }
@@ -340,8 +340,8 @@ private struct ChatList<Actions: View>: View {
                         Image(systemName: "xmark.circle.fill").foregroundStyle(.secondary)
                     }
                     .buttonStyle(.plain)
-                    .help("Clear Search")
-                    .accessibilityLabel("Clear Search")
+                    .help("清除搜索")
+                    .accessibilityLabel("清除搜索")
                 }
             }
             .padding(.horizontal, 8)
@@ -367,13 +367,13 @@ private struct ChatList<Actions: View>: View {
     private func picking(_ picked: Set<UUID>, shown: [Conversation]) -> some View {
         let all = !shown.isEmpty && shown.allSatisfy { picked.contains($0.id) }
         return HStack(spacing: 2) {
-            Button(all ? "Deselect All" : "Select All") { self.picked = all ? [] : Set(shown.map(\.id)) }
+            Button(all ? "取消全选" : "全选") { self.picked = all ? [] : Set(shown.map(\.id)) }
                 .disabled(shown.isEmpty)
             Spacer()
             // The chats picked that the search shows.
-            Button("Delete") { deletion = ChatDeletion(shown.filter { picked.contains($0.id) }) }
+            Button("删除") { deletion = ChatDeletion(shown.filter { picked.contains($0.id) }) }
                 .disabled(!shown.contains { picked.contains($0.id) })
-            Button("Done") { self.picked = nil }
+            Button("完成") { self.picked = nil }
         }
         .buttonStyle(.hover)
         .padding(.horizontal, 12)
@@ -384,9 +384,9 @@ private struct ChatList<Actions: View>: View {
     /// what is searched for, which the search field's button clears.
     private var empty: some View {
         VStack(spacing: 4) {
-            Text(query.isEmpty ? "No Chats Yet" : "No Results for “\(query)”")
+            Text(query.isEmpty ? "暂无聊天" : "没有“\(query)”的结果")
                 .font(.callout.weight(.medium))
-            Text(query.isEmpty ? "Chats show here once they have a message." : "Check the spelling or try a new search.")
+            Text(query.isEmpty ? "聊天有消息后会显示在这里。" : "请检查拼写，或换个关键词搜索。")
                 .font(.caption)
         }
         .foregroundStyle(.secondary)
@@ -434,7 +434,7 @@ private struct ChatList<Actions: View>: View {
                             actions(conversation)
                             if picked == nil {
                                 Divider()
-                                Button("Select") { picked = [id] }
+                                Button("选择") { picked = [id] }
                             }
                         }
                     }
@@ -471,11 +471,11 @@ private struct ChatRow<Actions: View>: View {
                     Image(systemName: picked ? "checkmark.circle.fill" : "circle")
                         .foregroundStyle(picked ? AnyShapeStyle(.tint) : AnyShapeStyle(.secondary))
                 }
-                Text(conversation.title.isEmpty ? "New Chat" : conversation.title)
+                Text(conversation.title.isEmpty ? "新建聊天" : conversation.title)
                     .lineLimit(1)
                     .frame(maxWidth: .infinity, alignment: .leading)
                 if answering && !more {
-                    ProgressView().controlSize(.mini).accessibilityLabel("Answering")
+                    ProgressView().controlSize(.mini).accessibilityLabel("正在回答")
                 }
             }
             .contentShape(.rect)
@@ -558,7 +558,7 @@ private struct ConversationView: View {
     private func page(_ conversation: Conversation) -> TranscriptPage {
         let server = state.server
         let askAgain = TranscriptPage.AskAgain(enabled: server.answers && state.chats.streaming == nil,
-                                               help: "Ask \(server.model.map(state.displayName(of:)) ?? "the model") Again")
+                                               help: "再问 \(server.model.map(state.displayName(of:)) ?? "模型") 一次")
         return TranscriptPage(conversation, askAgain: askAgain, name: state.displayName(of:))
     }
 }

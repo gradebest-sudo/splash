@@ -27,13 +27,13 @@ final class Server {
         /// Its button: the start with it, or taking the files off the list.
         var title: String {
             switch self {
-            case .memoryLimit(let limit?): "Start with \(limit.dropLast()) GB"
-            case .memoryLimit(nil): "Start Without a Limit"
-            case .autoContext: "Start with Auto Context"
-            case .without(projector: true, draft: true): "Start Without Projector and Draft"
-            case .without(projector: true, draft: false): "Start Without Projector"
-            case .without(projector: false, _): "Start Without Draft"
-            case .removeFromList: "Remove from List"
+            case .memoryLimit(let limit?): "以 \(limit.dropLast()) GB 启动"
+            case .memoryLimit(nil): "不设上限启动"
+            case .autoContext: "以自动上下文启动"
+            case .without(projector: true, draft: true): "不带投影器和草稿模型启动"
+            case .without(projector: true, draft: false): "不带投影器启动"
+            case .without(projector: false, _): "不带草稿模型启动"
+            case .removeFromList: "从列表移除"
             }
         }
     }
@@ -44,17 +44,17 @@ final class Server {
     /// programs and measures the model's decode steps then, which can take a couple of minutes.
     /// A start with Loop gets its adapter first, before the server, which starts offline.
     enum Step: String {
-        case adapter = "Getting the Loop adapter"
-        case starting = "Starting"
-        case loading = "Loading weights"
-        case warming = "Warming up"
+        case adapter = "正在获取 Loop 适配器"
+        case starting = "正在启动"
+        case loading = "正在加载权重"
+        case warming = "正在预热"
 
         /// Why the step can take long, which the window says while it runs; nil for a step that
         /// doesn't.
         var note: String? {
             switch self {
-            case .adapter: "The first start with Loop downloads its adapter from Hugging Face, 24 MB."
-            case .warming: "A model's first start after an install or an update prepares the GPU and can take a couple of minutes."
+            case .adapter: "首次带 Loop 启动会从 Hugging Face 下载它的适配器，24 MB。"
+            case .warming: "模型安装或更新后的首次启动会准备 GPU，可能需要几分钟。"
             case .starting, .loading: nil
             }
         }
@@ -73,9 +73,9 @@ final class Server {
     /// What a ready server does: runs the model, sleeps with its weights given back, or recovers
     /// while the engine, having failed, starts again.
     enum Serving: String {
-        case running = "Running"
-        case sleeping = "Sleeping"
-        case recovering = "Recovering…"
+        case running = "运行中"
+        case sleeping = "休眠中"
+        case recovering = "正在恢复…"
     }
 
     private(set) var phase = Phase.stopped {
@@ -105,7 +105,7 @@ final class Server {
     var announcedStep: String {
         step == .adapter && adapterDownload != nil ? Self.downloadingAdapter : stepPhrase
     }
-    private static let downloadingAdapter = "Downloading the Loop adapter"
+    private static let downloadingAdapter = "正在下载 Loop 适配器"
     /// The model starting, served or last failed.
     private(set) var model: String?
     /// The start to make once the model stopping has stopped.
@@ -317,7 +317,7 @@ final class Server {
         reasoning = nil
         stopRequested = false
         remedy = nil
-        let start = beginLog(log, heading: "── Starting \(model), \(Date.now.formatted(date: .abbreviated, time: .standard))")
+        let start = beginLog(log, heading: "── 正在启动 \(model)，\(Date.now.formatted(date: .abbreviated, time: .standard))")
         if portInUse(settings.port) {
             return refuse(Self.portTaken(settings.port))
         }
@@ -378,7 +378,7 @@ final class Server {
                     self.fetchAdapter(model, from: start)
                 })
         } catch {
-            refuse("Splash couldn’t prepare the model: \(error.localizedDescription)")
+            refuse("Splash 无法准备模型：\(error.localizedDescription)")
         }
     }
 
@@ -404,7 +404,7 @@ final class Server {
                 exited: { [weak self] in self?.fetched($0, model: model, from: start) }
             )
         } catch {
-            phase = .failed("Splash couldn’t get the Loop adapter: \(error.localizedDescription)")
+            phase = .failed("Splash 无法获取 Loop 适配器：\(error.localizedDescription)")
         }
     }
 
@@ -423,7 +423,7 @@ final class Server {
                 exited: { [weak self] in self?.exited($0) }
             )
         } catch {
-            phase = .failed("Splash couldn’t start it: \(error.localizedDescription)")
+            phase = .failed("Splash 无法启动它：\(error.localizedDescription)")
             return
         }
         let pid = child!.pid
@@ -462,7 +462,7 @@ final class Server {
         guard finishedChild() else { return }
         if status != 0 {
             let reason = adapterFailure.map { Installer.problem($0, model: settings["--loop-adapter"] ?? "") }
-            phase = .failed("Splash couldn’t get the Loop adapter. " + (reason ?? "The log has the details."))
+            phase = .failed("Splash 无法获取 Loop 适配器。" + (reason ?? "详情见日志。"))
         } else {
             step = .starting
             stepSince = .now
@@ -517,9 +517,9 @@ final class Server {
             return problem(failure, port: port, autoWeights: autoWeights)
         }
         if let holder, holder != pid {
-            return "Another Splash server is using port \(port). Stop it, or choose another port in Launch Options › Advanced › Network and Access."
+            return "另一个 Splash 服务器正在使用端口 \(port)。请停止它，或在“启动选项 › 高级 › 网络与访问”中选择其他端口。"
         }
-        return "It stopped unexpectedly. The log has the details."
+        return "它意外停止了。详情见日志。"
     }
 
     /// What the launch options would need for a start that failed with `settings` on a Mac with
@@ -550,7 +550,7 @@ final class Server {
 
     /// That another app holds `port`.
     nonisolated static func portTaken(_ port: Int) -> String {
-        "Port \(port) is in use by another app. Quit that app, or choose another port in Launch Options › Advanced › Network and Access."
+        "端口 \(port) 正被另一个应用占用。请退出该应用，或在“启动选项 › 高级 › 网络与访问”中选择其他端口。"
     }
 
     /// A failure on `port` in the words of the launch options: the model, with its reserves,
@@ -564,37 +564,37 @@ final class Server {
     nonisolated static func problem(_ failure: ServeRecord.Failure, port: Int, autoWeights: Bool = false) -> String {
         switch (failure.kind, failure.bound) {
         case ("memory_budget", "max_memory"):
-            return "It needs \(Format.memory(failure.required_bytes ?? 0)) of memory but the memory limit is "
-                + "\(Format.memory(failure.budget_bytes ?? 0)). Raise the memory limit in Launch Options."
+            return "它需要 \(Format.memory(failure.required_bytes ?? 0)) 内存，但内存上限是 "
+                + "\(Format.memory(failure.budget_bytes ?? 0)). 请在“启动选项”中提高内存上限。"
         case ("memory_budget", "device_memory"):
-            return "It needs \(Format.memory(failure.required_bytes ?? 0)) of memory but this Mac can give it "
+            return "它需要 \(Format.memory(failure.required_bytes ?? 0)) 内存，但这台 Mac 只能给它 "
                 + "\(Format.memory(failure.budget_bytes ?? 0)). "
-                + (autoWeights ? "Set Weights to Auto in Launch Options › Advanced › Memory to load 16-bit weights in 8 bits, "
-                    + "or choose a smaller model." : "Choose a smaller model.")
+                + (autoWeights ? "在“启动选项 › 高级 › 内存”中把“权重”设为“自动”，以 8 位加载 16 位权重，"
+                    + "或选择一个更小的模型。" : "请选择一个更小的模型。")
         case ("context_budget", let bound?):
             let tokens = ContextLength.figure(failure.plan_context_tokens ?? 0)
             switch bound {
             case "max_memory":
-                return "Its context fits up to \(tokens) tokens within the memory limit. Choose a shorter context length, or raise the memory limit."
+                return "它的上下文在内存上限内最多容纳 \(tokens) 个 token。请选择更短的上下文长度，或提高内存上限。"
             case "disk":
-                return "Its context fits up to \(tokens) tokens in the SSD cache. Choose a shorter context length, or a larger SSD cache."
+                return "它的上下文在 SSD 缓存中最多容纳 \(tokens) 个 token。请选择更短的上下文长度，或更大的 SSD 缓存。"
             default:
-                return "Its context fits up to \(tokens) tokens on this Mac. Choose a shorter context length, or Auto."
+                return "它的上下文在这台 Mac 上最多容纳 \(tokens) 个 token。请选择更短的上下文长度，或选“自动”。"
             }
         case ("host_memory", _):
-            return "Other apps are using the memory it needs. Quit some, then start it again."
+            return "其他应用正在占用它需要的内存。请退出一些应用，再重新启动。"
         case ("command_memory", _):
-            return "Another app is using the GPU memory this model needs, such as another Splash server. Quit it, then start again."
+            return "另一个应用正在占用此模型需要的 GPU 内存，例如另一个 Splash 服务器。请退出它，再重新启动。"
         case ("port", _):
             return portTaken(port)
         case ("upgrade", _):
-            return "Splash is being updated. Wait for the update to finish, then start it again."
+            return "Splash 正在更新。请等更新完成，再重新启动它。"
         case ("install", _):
-            return "Splash couldn’t prepare its files: \(failure.message)"
+            return "Splash 无法准备它的文件：\(failure.message)"
         case ("model", _):
-            return "Splash can’t serve this model: \(failure.message)"
+            return "Splash 无法提供此模型：\(failure.message)"
         case ("internal", _):
-            return "It stopped: \(failure.message). The log has the details."
+            return "它停止了：\(failure.message)。详情见日志。"
         case ("configuration", _):
             return refusedOption(failure.message) ?? failure.message
         default:
@@ -890,9 +890,9 @@ struct LiveRequest: Equatable, Identifiable {
     /// written `written`.
     nonisolated static func stage(phase: String?, read: Int, written: Int) -> Stage {
         switch phase {
-        case "queued": .waiting("Queued")
-        case "waiting_resources": .waiting("Waiting for memory")
-        case "waiting_prefix": .waiting("Waiting for a shared prefix")
+        case "queued": .waiting("排队中")
+        case "waiting_resources": .waiting("等待内存")
+        case "waiting_prefix": .waiting("等待共享前缀")
         case "prefill": .reading(read)
         default: .answering(written)
         }
@@ -1034,10 +1034,10 @@ struct RequestEntry: Equatable {
         guard let match = line.wholeMatch(of: /(\d\d:\d\d:\d\d) (Started|Done|Cancelled|Error|Retry) · (.*)/) else { return nil }
         time = String(match.1)
         outcome = switch match.2 {
-        case "Started": .started
-        case "Done": .done
-        case "Cancelled": .cancelled
-        case "Retry": .retried
+        case "已启动": .started
+        case "完成": .done
+        case "已取消": .cancelled
+        case "重试": .retried
         default: .error
         }
         raw = line

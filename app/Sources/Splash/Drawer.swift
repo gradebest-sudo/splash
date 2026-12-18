@@ -244,7 +244,7 @@ final class TypingTerminalView: LocalProcessTerminalView {
 
 /// A log the drawer shows: the server's and the downloads', which each download begins again.
 enum LogSource: String, CaseIterable {
-    case server = "Server", downloads = "Downloads"
+    case server = "服务器", downloads = "下载"
 
     @MainActor func url(in state: AppState) -> URL { self == .server ? state.server.log : state.installer.log }
 }
@@ -360,8 +360,8 @@ private struct DrawerView: View {
                 }
             HStack(spacing: 10) {
                 Segments(selected: drawer.part, pick: { state.showDrawer($0) }, segments: [
-                    .init(title: "Terminal", value: .terminal),
-                    .init(title: "Logs", value: .logs),
+                    .init(title: "终端", value: .terminal),
+                    .init(title: "日志", value: .logs),
                 ])
                 switch drawer.part {
                 case .terminal: TerminalTabs()
@@ -375,8 +375,8 @@ private struct DrawerView: View {
                         Image(systemName: "folder")
                     }
                     .buttonStyle(.hover)
-                    .help("Show in Finder")
-                    .accessibilityLabel("Show in Finder")
+                    .help("在访达中显示")
+                    .accessibilityLabel("在访达中显示")
                 }
                 Button {
                     state.toggleDrawer()
@@ -384,8 +384,8 @@ private struct DrawerView: View {
                     Image(systemName: "chevron.down")
                 }
                 .buttonStyle(.hover)
-                .help("Hide (⌘J)")
-                .accessibilityLabel("Hide Terminal and Logs")
+                .help("隐藏 (⌘J)")
+                .accessibilityLabel("隐藏终端和日志")
             }
             .padding(.horizontal, 12)
             .frame(height: 36)
@@ -419,7 +419,7 @@ private struct TerminalTabs: View {
     @Environment(AppState.self) private var state
 
     /// The New Terminal button's place in the strip.
-    private static let end = "New Terminal"
+    private static let end = "新建终端"
 
     var body: some View {
         let drawer = state.drawer
@@ -442,8 +442,8 @@ private struct TerminalTabs: View {
                             }
                             .buttonStyle(.plain)
                             .foregroundStyle(.secondary)
-                            .help("Close Terminal")
-                            .accessibilityLabel("Close Terminal")
+                            .help("关闭终端")
+                            .accessibilityLabel("关闭终端")
                         }
                         .font(.callout)
                         .padding(.horizontal, 10)
@@ -455,8 +455,8 @@ private struct TerminalTabs: View {
                         Image(systemName: "plus")
                     }
                     .buttonStyle(.hover)
-                    .help("New Terminal")
-                    .accessibilityLabel("New Terminal")
+                    .help("新建终端")
+                    .accessibilityLabel("新建终端")
                     .id(Self.end)
                 }
             }
@@ -467,13 +467,13 @@ private struct TerminalTabs: View {
                 proxy.scrollTo(id == drawer.terminals.last?.id ? AnyHashable(Self.end) : AnyHashable(id))
             }
         }
-        .confirmationDialog("Close this terminal?", isPresented: Binding(
+        .confirmationDialog("要关闭这个终端吗？", isPresented: Binding(
             get: { drawer.closing != nil }, set: { if !$0 { drawer.closing = nil } })) {
-            Button("Close", role: .destructive) {
+            Button("关闭", role: .destructive) {
                 if let id = drawer.closing { drawer.close(id) }
             }
         } message: {
-            Text("A program is running in it. Closing the terminal ends the program.")
+            Text("里面有程序在运行。关闭终端会结束该程序。")
         }
         Spacer(minLength: 0)
     }

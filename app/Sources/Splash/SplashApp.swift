@@ -13,6 +13,8 @@ struct SplashApp: App {
             MainView()
                 .environment(state)
                 .environment(\.locale, Locale(identifier: "zh-Hans"))
+                .font(.system(size: 15))
+                .dynamicTypeSize(.xLarge)
         }
         .defaultSize(width: 1120, height: 780)
         .commands { SplashCommands(state: state, updates: updates) }
@@ -20,6 +22,8 @@ struct SplashApp: App {
         MenuBarExtra {
             MenuBarPanel()
                 .environment(state)
+                .font(.system(size: 15))
+                .dynamicTypeSize(.xLarge)
         } label: {
             Image(nsImage: SplashMark.menuBarImage(serving: state.server.answers))
                 .accessibilityLabel("Splash")
@@ -38,17 +42,17 @@ struct SplashCommands: Commands {
     var body: some Commands {
         let shows = state.windowShows
         CommandGroup(after: .appInfo) {
-            Button("Check for Updates…") { updates.check() }
+            Button("检查更新…") { updates.check() }
                 .disabled(!updates.canCheck)
         }
         CommandGroup(after: .pasteboard) {
             // In what the drawer shows: a terminal, a log.
-            Button("Find…") { state.drawer.find() }
+            Button("查找…") { state.drawer.find() }
                 .keyboardShortcut("f")
                 .disabled(!state.available || !shows || !state.showsDrawer)
         }
         CommandGroup(replacing: .newItem) {
-            Button("New Chat") {
+            Button("新建聊天") {
                 inWindow {
                     state.section = .chat
                     state.newChat()
@@ -61,17 +65,17 @@ struct SplashCommands: Commands {
         // The toolbar holds the switch to the Chat and the Server's button; it is not to be
         // hidden. The sidebar is.
         CommandGroup(replacing: .toolbar) {
-            Button(shows && state.showsSidebar ? "Hide Sidebar" : "Show Sidebar") {
+            Button(shows && state.showsSidebar ? "隐藏侧边栏" : "显示侧边栏") {
                 if shows { state.toggleSidebar() } else { inWindow { state.showsSidebar = true } }
             }
             .keyboardShortcut("b")
             .disabled(!state.available || state.section == .server)
-            Button(shows && state.showsDrawer ? "Hide Terminal and Logs" : "Show Terminal and Logs") {
+            Button(shows && state.showsDrawer ? "隐藏终端和日志" : "显示终端和日志") {
                 if shows { state.toggleDrawer() } else { inWindow { state.showDrawer(state.drawer.part) } }
             }
             .keyboardShortcut("j")
             .disabled(!state.available)
-            Button("New Terminal") {
+            Button("新建终端") {
                 inWindow {
                     state.newTerminal()
                     state.showDrawer(.terminal)
@@ -80,16 +84,16 @@ struct SplashCommands: Commands {
             .keyboardShortcut("t", modifiers: [.command, .shift])
             .disabled(!state.available)
             Divider()
-            Button("Server") { inWindow { state.section = .server } }
+            Button("服务器") { inWindow { state.section = .server } }
                 .keyboardShortcut("1")
                 .disabled(!state.available)
-            Button("Chat") { inWindow { state.section = .chat } }
+            Button("聊天") { inWindow { state.section = .chat } }
                 .keyboardShortcut("2")
                 .disabled(!state.available)
         }
         CommandGroup(replacing: .help) {
-            Button("Show Server Log") { Self.open(state.server.log) }
-            Button("Show Download Log") { Self.open(state.installer.log) }
+            Button("显示服务器日志") { Self.open(state.server.log) }
+            Button("显示下载日志") { Self.open(state.installer.log) }
         }
     }
 
@@ -122,8 +126,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     override convenience init() {
         guard let runtime = Runtime.locate() else {
             let alert = NSAlert()
-            alert.messageText = "Splash is damaged"
-            alert.informativeText = "Its runtime is missing. Download Splash again."
+            alert.messageText = "Splash 已损坏"
+            alert.informativeText = "它的运行时文件缺失，请重新下载 Splash。"
             alert.runModal()
             exit(1)
         }
@@ -281,10 +285,10 @@ private final class QuitQuestion: NSObject {
             return
         }
         let alert = NSAlert()
-        alert.messageText = "Quit Splash?"
+        alert.messageText = "要退出 Splash 吗？"
         alert.informativeText = message
         // Return chooses the first, Escape Cancel, as AppKit gives an alert's buttons.
-        for (title, action) in [("Quit", #selector(quitChosen)), ("Cancel", #selector(cancelChosen))] {
+        for (title, action) in [("退出", #selector(quitChosen)), ("取消", #selector(cancelChosen))] {
             let button = alert.addButton(withTitle: title)
             button.target = self
             button.action = action

@@ -70,8 +70,8 @@ struct RowMenuButton<Actions: View>: View {
         .menuIndicator(.hidden)
         .fixedSize()
         .padding(.trailing, trailing)
-        .help("More")
-        .accessibilityLabel("More")
+        .help("更多")
+        .accessibilityLabel("更多")
     }
 }
 
@@ -152,7 +152,7 @@ struct DisclosureRow: View {
                 }
                 Spacer()
                 if count > 0 {
-                    Text("\(count) modified")
+                    Text("\(count) 已修改")
                         .font(.callout).monospacedDigit()
                         .foregroundStyle(.tint)
                         .contentTransition(.identity)
@@ -165,6 +165,6 @@ struct DisclosureRow: View {
         }
         .buttonStyle(.hoverRow)
         .hoverRowAligned()
-        .accessibilityValue(open ? "Expanded" : "Collapsed")
+        .accessibilityValue(open ? "已展开" : "已折叠")
     }
 }

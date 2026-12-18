@@ -63,15 +63,15 @@ private struct ServerSections: View {
                 || state.installer.running || state.keyProblem != nil || !awaitingVision.isEmpty || !awaitingDraft.isEmpty {
                 GroupedSection {
                     if let problem = state.keyProblem {
-                        NoticeRow(title: "Splash can’t use its API key",
-                                  message: "The Keychain says: \(problem) Allow Splash to use it, then try again.",
-                                  action: ("Try Again", state.retryKey))
+                        NoticeRow(title: "Splash 无法使用它的 API 密钥",
+                                  message: "钥匙串提示：\(problem) 请允许 Splash 使用它，然后重试。",
+                                  action: ("重试", state.retryKey))
                     }
                     if case .failed(let message) = state.server.phase, let model = state.server.model {
                         // What its failure says would help: a start that would fit, or, for files on
                         // this Mac Splash can't serve, the start without the projector or draft
                         // chosen for them, else taking them off the list.
-                        NoticeRow(title: "\(state.displayName(of: model)) ran into a problem", message: message,
+                        NoticeRow(title: "\(state.displayName(of: model)) 遇到了问题", message: message,
                                   log: .server, dismiss: state.server.dismissFailure,
                                   action: state.server.remedy.map { remedy in (remedy.title, { state.retry(model, with: remedy) }) })
                     }
@@ -80,21 +80,21 @@ private struct ServerSections: View {
                         let name = state.displayName(of: failure.model)
                         switch state.installer.work {
                         case .download:
-                            NoticeRow(title: "\(name) couldn’t download", message: failure.message, log: .downloads,
+                            NoticeRow(title: "\(name) 无法下载", message: failure.message, log: .downloads,
                                       dismiss: state.installer.dismissFailure,
-                                      action: ("Download Again", { state.download(failure.model) }))
+                                      action: ("重新下载", { state.download(failure.model) }))
                         case .component(let kind, let model):
-                            NoticeRow(title: "Couldn’t download \(failure.model) for \(state.displayName(of: model))",
+                            NoticeRow(title: "无法下载 \(failure.model)，用于 \(state.displayName(of: model))",
                                       message: failure.message, log: .downloads, dismiss: state.installer.dismissFailure,
-                                      action: state.isInstalled(model) ? ("Download Again", {
+                                      action: state.isInstalled(model) ? ("重新下载", {
                                           state.downloadComponent(kind, repo: failure.model, for: model)
                                       }) : nil)
                         case .check:
-                            NoticeRow(title: "Splash couldn’t check \(name) for updates", message: failure.message,
+                            NoticeRow(title: "Splash 无法检查 \(name) 的更新", message: failure.message,
                                       log: .downloads, dismiss: state.installer.dismissFailure,
-                                      action: ("Check Again", { state.checkForUpdates(failure.model) }))
+                                      action: ("再次检查", { state.checkForUpdates(failure.model) }))
                         case .removal:
-                            NoticeRow(title: "Splash couldn’t delete \(name)", message: failure.message, log: .downloads,
+                            NoticeRow(title: "Splash 无法删除 \(name)", message: failure.message, log: .downloads,
                                       dismiss: state.installer.dismissFailure)
                         }
                     }
@@ -104,17 +104,17 @@ private struct ServerSections: View {
                     ForEach(awaitingVision) { model in
                         // One download at a time, and the model that runs is updated once stopped.
                         let serving = state.serving(model.id)
-                        NoticeRow(quietSymbol: "photo", title: "\(state.displayName(of: model.id)) is installed text only",
-                                  message: "Splash serves its images now. \(serving ? "Stop it, then update" : "Update") it to add its vision tower.",
+                        NoticeRow(quietSymbol: "photo", title: "\(state.displayName(of: model.id)) 已安装为仅文本",
+                                  message: "Splash 现在可以提供它的图片了。\(serving ? "先停止它，再更新" : "更新")它，以添加视觉塔。",
                                   action: serving || !state.ready || state.installer.running
-                                      ? nil : ("Update", { state.checkForUpdates(model.id) }))
+                                      ? nil : ("更新", { state.checkForUpdates(model.id) }))
                     }
                     ForEach(awaitingDraft) { model in
                         let serving = state.serving(model.id)
-                        NoticeRow(quietSymbol: "hare", title: "\(state.displayName(of: model.id)) uses an older draft",
-                                  message: "Splash has a new draft for it that accepts more tokens a step. \(serving ? "Stop it, then update" : "Update") it to download the draft.",
+                        NoticeRow(quietSymbol: "hare", title: "\(state.displayName(of: model.id)) 在使用旧草稿模型",
+                                  message: "Splash 为它准备了新草稿模型，每步可接受更多 token。\(serving ? "先停止它，再更新" : "更新")它，以下载草稿模型。",
                                   action: serving || !state.ready || state.installer.running
-                                      ? nil : ("Update", { state.checkForUpdates(model.id) }))
+                                      ? nil : ("更新", { state.checkForUpdates(model.id) }))
                     }
                     if state.installer.running { DownloadRow() }
                 } header: {
@@ -127,7 +127,7 @@ private struct ServerSections: View {
                         ModelRow(model: model) { download = .component($0, model: model.id) }
                     }
                 } header: {
-                    SectionTitle(text: "Models on This Mac")
+                    SectionTitle(text: "这台 Mac 上的模型")
                 } footer: {
                     otherModels
                 }
@@ -139,10 +139,10 @@ private struct ServerSections: View {
                                  lead: first && !state.installer.running && !state.findingCachedModels && variant == suggestions.first)
                 }
             } header: {
-                if !available.isEmpty { SectionTitle(text: "Available to Download") }
+                if !available.isEmpty { SectionTitle(text: "可下载") }
             } footer: {
                 if suggestions.isEmpty, let minimum = state.catalog.minimumMemory {
-                    Text("The suggested models need a Mac with at least \(minimum) GB of memory; this one has \(Catalog.memory) GB.")
+                    Text("推荐模型需要至少 \(minimum) GB 内存的 Mac；这台有 \(Catalog.memory) GB。")
                 }
                 if first { otherModels }
             }
@@ -175,9 +175,9 @@ private struct ServerSections: View {
     /// Ways to models the list doesn't offer: one from Hugging Face by its ID, or files on this Mac.
     private var otherModels: some View {
         HStack(spacing: 4) {
-            Button("Download Another Model…") { download = .model }
+            Button("下载其他模型…") { download = .model }
                 .disabled(state.installer.running || !state.ready)
-            Button("Add Local Model…", action: addLocal)
+            Button("添加本地模型…", action: addLocal)
                 .disabled(!state.ready)
         }
         .buttonStyle(.hover)
@@ -191,8 +191,8 @@ private struct ServerSections: View {
         panel.canChooseFiles = true
         panel.canChooseDirectories = true
         panel.allowedContentTypes = [.folder] + (UTType(filenameExtension: "gguf").map { [$0] } ?? [])
-        panel.prompt = "Add"
-        panel.message = "Choose a GGUF file, or the folder of an MLX or GGUF model."
+        panel.prompt = "添加"
+        panel.message = "请选择一个 GGUF 文件，或 MLX / GGUF 模型所在的文件夹。"
         guard panel.runModal() == .OK, let url = panel.url else { return }
         state.addLocal(url)
     }
@@ -201,18 +201,18 @@ private struct ServerSections: View {
     /// looked for and after.
     private var welcome: some View {
         VStack(alignment: .leading, spacing: 4) {
-            Text("Welcome to Splash")
+            Text("欢迎使用 Splash")
                 .font(.title2.weight(.semibold))
                 .foregroundStyle(.primary)
             if state.findingCachedModels {
                 HStack(spacing: 6) {
                     ProgressView().controlSize(.small)
-                    Text("Looking for models already on this Mac…")
+                    Text("正在查找这台 Mac 上已有的模型…")
                 }
                 .font(.body)
                 .foregroundStyle(.secondary)
             } else {
-                Text("Splash runs AI models privately on this Mac. Download one to get started.")
+                Text("Splash 在这台 Mac 上私密运行 AI 模型。下载一个即可开始。")
                     .font(.body)
                     .foregroundStyle(.secondary)
             }
@@ -283,15 +283,15 @@ private struct ControlBar: View {
             .help(server.step.note ?? "")
         case .ready where !server.recovering:
             HStack(spacing: 4) {
-                Text(verbatim: "\(server.serving.rawValue) · Port \(server.settings.port)")
-                    .help(server.asleep ? "It freed its memory while idle and loads again with the next message." : "")
+                Text(verbatim: "\(server.serving.rawValue) · 端口 \(server.settings.port)")
+                    .help(server.asleep ? "它空闲时已释放内存，下一条消息时重新加载。" : "")
                 CopyButton(copy: state.copyAPIAddress)
                     .buttonStyle(.hover)
-                    .help("Copy API Address: \(state.apiAddress)")
-                    .accessibilityLabel("Copy API Address")
+                    .help("复制 API 地址：\(state.apiAddress)")
+                    .accessibilityLabel("复制 API 地址")
             }
         case .failed where othersFailure:
-            Text("Not running")
+            Text("未运行")
         default:
             Text(state.serverStatus.phrase)
         }
@@ -302,31 +302,31 @@ private struct ControlBar: View {
         switch server.phase {
         case .stopped, .failed:
             Button { if let model = state.selection { state.start(model) } } label: {
-                Text(failedPicked ? "Try Again" : "Start").frame(maxWidth: 240)
+                Text(failedPicked ? "重试" : "启动").frame(maxWidth: 240)
             }
             .buttonStyle(.borderedProminent)
             .disabled(!(state.selection.map(state.canStart) ?? false))
         case .starting:
-            LateButton(title: "Cancel") { state.stop() }
+            LateButton(title: "取消") { state.stop() }
         case .stopping:
-            if server.next != nil { LateButton(title: "Cancel") { state.stop() } }
+            if server.next != nil { LateButton(title: "取消") { state.stop() } }
         case .ready:
             if let selection = state.selection, selection != server.model {
-                Button("Stop") { state.stop() }
+                Button("停止") { state.stop() }
                 Button { state.start(selection) } label: {
-                    Text("Switch to \(state.displayName(of: selection))").frame(maxWidth: 240)
+                    Text("切换到 \(state.displayName(of: selection))").frame(maxWidth: 240)
                 }
                     .buttonStyle(.borderedProminent)
                     .disabled(!state.canStart(selection))
             } else {
                 AgentsPopup()
-                Button("Stop") { state.stop() }
+                Button("停止") { state.stop() }
                 if state.optionsChanged, let model = server.model {
-                    Button("Restart to Apply") { state.start(model) }
+                    Button("重启后生效") { state.start(model) }
                         .buttonStyle(.borderedProminent)
                         .disabled(!state.canStart(model))
                 } else {
-                    Button("Open Chat") { state.section = .chat }.buttonStyle(.borderedProminent)
+                    Button("打开聊天") { state.section = .chat }.buttonStyle(.borderedProminent)
                 }
             }
         }
@@ -361,7 +361,7 @@ private struct ActivitySection: View {
             RequestLog(requests: state.server.requests, totals: RequestLog.totals(state.server.activity, requests: state.server.requests),
                        open: advanced)
         } header: {
-            SectionTitle(text: "Activity")
+            SectionTitle(text: "活动")
         }
     }
 }
@@ -376,13 +376,13 @@ private struct ActivityFigures: View {
         let latency = activity.firstToken.map(Format.latency)
         let memory = activity.memory.map { Format.parts(Format.memory($0)) }
         HStack(spacing: 0) {
-            Figure(value: activity.generation.map(Format.whole), unit: "tok/s", caption: "Answering",
-                   help: "Average since the model started")
-            Figure(value: activity.reading.map(Format.whole), unit: "tok/s", caption: "Reading prompts",
-                   help: "Average since the model started")
-            Figure(value: latency?.0, unit: latency?.1, caption: "To first token", help: "Median since the model started")
-            Figure(value: context.map(ContextLength.figure), caption: "Context limit", help: "The tokens a conversation can hold")
-            Figure(value: memory?.0, unit: memory?.1, caption: "Memory", help: "What the engine holds in memory now")
+            Figure(value: activity.generation.map(Format.whole), unit: "tok/s", caption: "正在回答",
+                   help: "模型启动以来的平均值")
+            Figure(value: activity.reading.map(Format.whole), unit: "tok/s", caption: "正在阅读提示",
+                   help: "模型启动以来的平均值")
+            Figure(value: latency?.0, unit: latency?.1, caption: "到首个 token", help: "模型启动以来的中位数")
+            Figure(value: context.map(ContextLength.figure), caption: "上下文上限", help: "一段对话能容纳的 token 数")
+            Figure(value: memory?.0, unit: memory?.1, caption: "内存", help: "引擎当前在内存中占用的量")
         }
         .padding(.vertical, 6)
         .animation(Motion.settle, value: activity)
@@ -397,12 +397,12 @@ struct RequestLog: View {
     @State var open = false
 
     var body: some View {
-        DisclosureRow(title: "Requests", open: $open, detail: totals)
+        DisclosureRow(title: "请求", open: $open, detail: totals)
         if open {
             ScrollView {
                 LazyVStack(alignment: .leading, spacing: 0) {
                     if requests.isEmpty {
-                        Text("No requests yet.").font(.callout).foregroundStyle(.tertiary).frame(height: 22)
+                        Text("暂无请求。").font(.callout).foregroundStyle(.tertiary).frame(height: 22)
                     }
                     ForEach(requests) { request in
                         RequestRow(request: request)
@@ -426,9 +426,9 @@ struct RequestLog: View {
     static func totals(_ activity: Server.Activity, requests: [ServedRequest]) -> String? {
         guard activity.served > 0 || !requests.isEmpty else { return nil }
         let running = requests.count(where: \.running)
-        var parts = [activity.served.formatted(), "\(Format.count(activity.generated)) tokens out", "\(Format.count(activity.read)) in"]
-        if activity.cached > 0 { parts.append("\(Format.count(activity.cached)) cached") }
-        if running > 0 { parts.append("\(running) running") }
+        var parts = [activity.served.formatted(), "\(Format.count(activity.generated)) 个输出 token", "\(Format.count(activity.read)) 输入"]
+        if activity.cached > 0 { parts.append("\(Format.count(activity.cached)) 已缓存") }
+        if running > 0 { parts.append("\(running) 个运行中") }
         return parts.joined(separator: " · ")
     }
 }
@@ -447,9 +447,9 @@ private struct RequestRow: View {
             if let end = request.end {
                 switch end.outcome {
                 case .cancelled:
-                    Text("Cancelled").foregroundStyle(.secondary)
+                    Text("已取消").foregroundStyle(.secondary)
                 case .retried:
-                    Text("Run again after the engine restart").foregroundStyle(.secondary)
+                    Text("引擎重启后重新运行").foregroundStyle(.secondary)
                 case .error:
                     Image(systemName: "exclamationmark.triangle.fill").symbolRenderingMode(.multicolor).font(.system(size: 11))
                     Text(end.message ?? "").foregroundStyle(.secondary)
@@ -458,20 +458,20 @@ private struct RequestRow: View {
                     Text(Self.facts(end)).foregroundStyle(.secondary)
                 }
             } else if request.gone {
-                Text("Ended").foregroundStyle(.secondary)
+                Text("已结束").foregroundStyle(.secondary)
             } else {
                 let input = request.input ?? 0
                 ProgressView().controlSize(.mini)
                 switch request.stage {
                 case .waiting(let why):
                     Text(why)
-                    Text("\(input.formatted()) in").foregroundStyle(.secondary)
+                    Text("\(input.formatted()) 输入").foregroundStyle(.secondary)
                 case .reading(let read):
-                    Text("Reading \(Int(Double(read) / Double(max(input, 1)) * 100))%")
-                    Text("\(read.formatted()) of \(input.formatted()) in").foregroundStyle(.secondary)
+                    Text("正在阅读 \(Int(Double(read) / Double(max(input, 1)) * 100))%")
+                    Text("\(read.formatted()) of \(input.formatted()) 输入").foregroundStyle(.secondary)
                 case .answering(let written):
                     Text(tokens(written))
-                    Text("Answering · \(input.formatted()) in").foregroundStyle(.secondary)
+                    Text("正在回答 · 已输入 \(input.formatted())").foregroundStyle(.secondary)
                 }
             }
         }
@@ -482,23 +482,23 @@ private struct RequestRow: View {
         .help(request.end?.raw ?? "")
         .contextMenu {
             if let line = request.end?.raw {
-                Button("Copy Line") { NSPasteboard.put(line) }
+                Button("复制本行") { NSPasteboard.put(line) }
             }
         }
     }
 
     private static func facts(_ end: RequestEntry) -> String {
         [end.rate.map { "\($0.formatted(.number.precision(.fractionLength(1)))) tok/s" },
-         end.firstToken.map { "first \(Format.seconds($0))" },
-         end.input.map { "\($0.formatted()) in" },
-         end.cached.flatMap { $0 > 0 ? "\($0.formatted()) cached" : nil }]
+         end.firstToken.map { "首个 \(Format.seconds($0))" },
+         end.input.map { "\($0.formatted()) 输入" },
+         end.cached.flatMap { $0 > 0 ? "\($0.formatted()) 已缓存" : nil }]
             .compactMap { $0 }.joined(separator: " · ")
     }
 }
 
 /// So many tokens, as a request's line says them.
 private func tokens(_ count: Int) -> String {
-    "\(count.formatted()) \(count == 1 ? "token" : "tokens")"
+    "\(count.formatted()) \(count == 1 ? "token" : "token")"
 }
 
 /// The coding agents to open on the model that runs, in the drawer's terminals, in the folder they
@@ -509,10 +509,10 @@ private struct AgentsPopup: View {
 
     var body: some View {
         let folder = state.agentFolder?.lastPathComponent
-        PopupMenu(header: folder.map { "Open in \($0)" } ?? "Open in a Terminal",
+        PopupMenu(header: folder.map { "在 \($0) 中打开" } ?? "在终端中打开",
                   items: Agent.allCases.map { PopupItem(id: $0.rawValue, title: folder == nil ? "\($0.title)…" : $0.title) }
-                      + [PopupItem(id: Self.folder, title: "Choose Folder…", separated: true),
-                         PopupItem(id: Self.copy, title: "Copy API Address", separated: true)],
+                      + [PopupItem(id: Self.folder, title: "选择文件夹…", separated: true),
+                         PopupItem(id: Self.copy, title: "复制 API 地址", separated: true)],
                   chosen: nil, above: true) { choice in
             if let agent = Agent(rawValue: choice) {
                 state.open(agent)
@@ -523,14 +523,14 @@ private struct AgentsPopup: View {
             }
         } label: {
             HStack(spacing: 4) {
-                Text("Coding Agents")
+                Text("编程智能体")
                 MenuChevron()
             }
             .padding(.horizontal, 10)
             .padding(.vertical, 5)
         }
         .fixedSize()
-        .help("Open a coding agent in a terminal of the drawer, connected to this model")
+        .help("在抽屉终端中打开一个编程智能体，并连接到此模型")
     }
 }
 
@@ -576,15 +576,15 @@ private struct NoticeRow: View {
             }
             Spacer(minLength: 12)
             if let log {
-                Button("Show Log") { state.showLog(log) }
+                Button("显示日志") { state.showLog(log) }
             }
             if let action { Button(action.title, action: action.run) }
             if let dismiss {
                 Button(action: dismiss) { Image(systemName: "xmark") }
                     .buttonStyle(.hover)
                     .foregroundStyle(.secondary)
-                    .help("Dismiss")
-                    .accessibilityLabel("Dismiss")
+                    .help("关闭")
+                    .accessibilityLabel("关闭")
             }
         }
         .padding(.vertical, 4)
@@ -604,7 +604,7 @@ private struct DownloadRow: View {
                     .font(.headline)
                 Spacer()
                 // A deletion is quick, and cut short it would leave files no one uses.
-                if installer.work != .removal { Button("Cancel") { installer.cancel() } }
+                if installer.work != .removal { Button("取消") { installer.cancel() } }
             }
             if let progress = installer.progress {
                 ProgressView(value: progress.fraction)
@@ -622,19 +622,19 @@ private struct DownloadRow: View {
         let installer = state.installer
         guard let progress = installer.progress else {
             if let draft = installer.draftProgress {
-                return "Downloading its draft: \(Format.size(draft.done)) of \(Format.size(draft.total))"
+                return "正在下载它的草稿模型：\(Format.size(draft.done)) / \(Format.size(draft.total))"
             }
             switch installer.work {
-            case .download, .component: return "Preparing download…"
-            case .check: return "Asking Hugging Face…"
-            case .removal: return "Removing its files…"
+            case .download, .component: return "正在准备下载…"
+            case .check: return "正在询问 Hugging Face…"
+            case .removal: return "正在移除它的文件…"
             }
         }
         let amount = "\(Format.size(progress.done)) of \(Format.size(progress.total))"
         guard let remaining = installer.remaining else { return amount }
-        if remaining < .seconds(60) { return "\(amount) — less than a minute left" }
+        if remaining < .seconds(60) { return "\(amount) — 还剩不到一分钟" }
         let time = remaining.formatted(.units(allowed: [.hours, .minutes], width: .wide, maximumUnitCount: 1))
-        return "\(amount) — about \(time) left"
+        return "\(amount) — 还剩约 \(time)"
     }
 }
 
@@ -647,10 +647,10 @@ private struct WarmupRow: View {
         let server = state.server
         VStack(alignment: .leading, spacing: 8) {
             HStack {
-                Text("Warming up \(server.model.map(state.displayName(of:)) ?? "")").font(.headline)
+                Text("正在预热 \(server.model.map(state.displayName(of:)) ?? "")").font(.headline)
                 Spacer()
                 if let warmup = server.warmup {
-                    Text("\(warmup.steps_done) of \(warmup.steps) steps").foregroundStyle(.secondary).monospacedDigit()
+                    Text("\(warmup.steps_done) of \(warmup.steps) 步").foregroundStyle(.secondary).monospacedDigit()
                 }
             }
             if let warmup = server.warmup {
@@ -679,10 +679,10 @@ private struct ModelRow: View {
         let selected = state.selection == model.id
         let files = state.modelFiles[model.id]
         // A projector, which Text only leaves out of the start, says so.
-        let projector = files?.projector.map { _ in state.settings(for: model.id).textOnly ? "projector off (Text only)" : "with projector" }
-        let detail = ([model.id, model.missing ? "Not found" : model.bytes.map(Format.size), projector,
-                       files?.draft.map { _ in "with draft" }, files?.lora.map { _ in "LoRA" },
-                       files?.chatTemplate.map { _ in "custom template" }] as [String?])
+        let projector = files?.projector.map { _ in state.settings(for: model.id).textOnly ? "投影器关（仅文本）" : "带投影器" }
+        let detail = ([model.id, model.missing ? "未找到" : model.bytes.map(Format.size), projector,
+                       files?.draft.map { _ in "带草稿模型" }, files?.lora.map { _ in "LoRA" },
+                       files?.chatTemplate.map { _ in "自定义模板" }] as [String?])
             .compactMap { $0 }.joined(separator: " · ")
         Button { state.selection = model.id } label: {
             HStack(spacing: 8) {
@@ -730,36 +730,36 @@ private struct ModelRow: View {
         .contextMenu { actions }
         // The question goes where its answer no longer could, as a start begun from the menu bar.
         .onChange(of: state.canDelete(model.id)) { _, can in if !can { deleting = false } }
-        .confirmationDialog("Delete \(state.displayName(of: model.id))?", isPresented: $deleting) {
-            Button("Delete", role: .destructive) { state.delete(model.id) }
+        .confirmationDialog("要删除 \(state.displayName(of: model.id)) 吗？", isPresented: $deleting) {
+            Button("删除", role: .destructive) { state.delete(model.id) }
         } message: {
-            Text("This removes the model’s files\(model.bytes.map { " (\(Format.size($0)))" } ?? "") from the Hugging Face cache "
-                + "used by the splash command and other apps. Splash keeps files shared with other models "
-                + "and any drafts or LoRA adapters downloaded separately.")
+            Text("这会移除模型的文件\(model.bytes.map { " (\(Format.size($0)))" } ?? "")，它来自 Hugging Face 缓存 "
+                + "供 splash 命令和其他应用使用。Splash 会保留与其他模型共享的文件 "
+                + "以及单独下载的草稿模型或 LoRA 适配器。")
         }
     }
 
     /// The row menu and right click offer the same per-model choices.
     @ViewBuilder private var actions: some View {
         if model.gguf && model.local {
-            fileChoice("Vision Projector", \.projector, reset: "Remove Vision Projector",
-                       message: "Choose the GGUF vision projector for this model, such as mmproj-BF16.gguf.")
+            fileChoice("视觉投影器", \.projector, reset: "移除视觉投影器",
+                       message: "为此模型选择 GGUF 视觉投影器，例如 mmproj-BF16.gguf。")
         }
         componentMenu(.draft)
         componentMenu(.lora)
-        fileChoice("Chat Template", \.chatTemplate, reset: "Use Default Chat Template",
-                   message: "Choose a Jinja template for this model. It takes effect the next time the model starts.")
+        fileChoice("聊天模板", \.chatTemplate, reset: "使用默认聊天模板",
+                   message: "为此模型选择一个 Jinja 模板，下次模型启动时生效。")
         Divider()
         if model.local {
-            Button("Show in Finder") { NSWorkspace.shared.activateFileViewerSelecting([URL(filePath: model.id)]) }
-            Button("Remove from List") { state.removeLocal(model.id) }
+            Button("在访达中显示") { NSWorkspace.shared.activateFileViewerSelecting([URL(filePath: model.id)]) }
+            Button("从列表移除") { state.removeLocal(model.id) }
         } else {
             let busy = !state.ready || state.installer.running || state.serving(model.id)
-            Button("Check for Updates") { state.checkForUpdates(model.id) }
+            Button("检查更新") { state.checkForUpdates(model.id) }
                 .disabled(busy)
             CopyModelID(id: model.id)
             Divider()
-            Button("Delete…", role: .destructive) { deleting = true }
+            Button("删除…", role: .destructive) { deleting = true }
                 .disabled(!state.canDelete(model.id))
         }
     }
@@ -781,7 +781,7 @@ private struct ModelRow: View {
         }
         return Menu(kind.title) {
             let installed = state.components(kind)
-            option(kind == .draft ? "Automatic" : "None", nil)
+            option(kind == .draft ? "自动" : "无", nil)
             if let current = selection.wrappedValue, !installed.contains(where: { $0.path == current }) {
                 option(URL(filePath: current).lastPathComponent, current).help(current)
             }
@@ -789,12 +789,12 @@ private struct ModelRow: View {
                 option(item.repo, item.path).help(item.path)
             }
             Divider()
-            Button("Choose Local Folder…") {
-                let message = kind == .draft ? "Choose the folder of a DFlash2 draft for this model."
-                    : "Choose a PEFT folder containing adapter_config.json and adapter_model.safetensors."
+            Button("选择本地文件夹…") {
+                let message = kind == .draft ? "为此模型选择 DFlash2 草稿模型所在的文件夹。"
+                    : "请选择包含 adapter_config.json 和 adapter_model.safetensors 的 PEFT 文件夹。"
                 choose(selection, directory: true, message: message)
             }
-            Button("Download from Hugging Face…") { download(kind) }
+            Button("从 Hugging Face 下载…") { download(kind) }
                 .disabled(state.installer.running || !state.ready)
         }
         .disabled(changing || state.removing(model.id))
@@ -808,11 +808,11 @@ private struct ModelRow: View {
         if let path = file.wrappedValue {
             Menu(title) {
                 Text(URL(filePath: path).lastPathComponent).help(path)
-                Button("Change…") { choose(file, projector: key == \.projector, message: message) }
+                Button("更改…") { choose(file, projector: key == \.projector, message: message) }
                 Button(reset) { file.wrappedValue = nil }
             }
         } else {
-            Button("Choose \(title)…") { choose(file, projector: key == \.projector, message: message) }
+            Button("选择 \(title)…") { choose(file, projector: key == \.projector, message: message) }
         }
     }
 
@@ -829,7 +829,7 @@ private struct ModelRow: View {
             let url = URL(filePath: model.id)
             panel.directoryURL = model.id.hasSuffix(".gguf") ? url.deletingLastPathComponent() : url
         }
-        panel.prompt = "Choose"
+        panel.prompt = "选择"
         panel.message = message
         guard panel.runModal() == .OK, let url = panel.url else { return }
         file.wrappedValue = url.path
@@ -838,10 +838,10 @@ private struct ModelRow: View {
     /// What the server does with this model, if anything.
     private var phase: String? {
         let server = state.server
-        if server.next == model.id && server.model != model.id { return "Up next" }
+        if server.next == model.id && server.model != model.id { return "接下来" }
         guard server.running, server.model == model.id, server.phase != .stopped else { return nil }
         // Switched away from, it says Stopping…: the next model's own row says Up next.
-        if server.phase == .stopping, server.next != model.id { return "Stopping…" }
+        if server.phase == .stopping, server.next != model.id { return "正在停止…" }
         return state.serverStatus.phrase
     }
 }
@@ -856,15 +856,15 @@ private struct SuggestedRow: View {
         HStack(alignment: .center) {
             VStack(alignment: .leading, spacing: 2) {
                 Text(variant.name)
-                Text(([recommended ? "Recommended" : nil, variant.about, Format.size(Format.gigabytes(variant.size))]
+                Text(([recommended ? "推荐" : nil, variant.about, Format.size(Format.gigabytes(variant.size))]
                     as [String?]).compactMap { $0 }.joined(separator: " · "))
                     .font(.callout)
                     .foregroundStyle(.secondary)
             }
             Spacer(minLength: 16)
-            Button("Download") { state.download(variant.id) }
+            Button("下载") { state.download(variant.id) }
                 .disabled(state.installer.running || !state.ready)
-                .help(state.downloadStatus.map { "One at a time: \($0)" } ?? "")
+                .help(state.downloadStatus.map { "一次一个：\($0)" } ?? "")
                 .prominent(lead)
         }
         .help(variant.id)
@@ -892,7 +892,7 @@ private struct CopyModelID: View {
     let id: String
 
     var body: some View {
-        Button("Copy Model ID") { NSPasteboard.put(id) }
+        Button("复制模型 ID") { NSPasteboard.put(id) }
     }
 }
 
@@ -938,21 +938,21 @@ private struct DownloadSheet: View {
     var body: some View {
         Form {
             Section {
-                TextField(target == .model ? "Model" : "Repository", text: $input, prompt: Text(prompt))
+                TextField(target == .model ? "模型" : "仓库", text: $input, prompt: Text(prompt))
                     .monospaced()
                     .focused($focused)
                     .onSubmit(download)
             } header: {
                 switch target {
-                case .model: Text("Download Another Model").font(.headline)
-                case .component(let kind, _): Text("Download \(kind.title)").font(.headline)
+                case .model: Text("下载其他模型").font(.headline)
+                case .component(let kind, _): Text("下载 \(kind.title)").font(.headline)
                 }
             } footer: {
                 switch target {
                 case .model:
-                    Text("Any Hugging Face model Splash runs, such as unsloth/Qwen3.8-27B-GGUF:UD-Q4_K_M.")
+                    Text("Splash 能运行的任何 Hugging Face 模型，例如 unsloth/Qwen3.8-27B-GGUF:UD-Q4_K_M。")
                 case .component(_, let model):
-                    Text("Takes effect the next time \(state.displayName(of: model)) starts.")
+                    Text("下次 \(state.displayName(of: model)) 启动时生效。")
                 }
             }
         }
@@ -960,18 +960,18 @@ private struct DownloadSheet: View {
         .frame(width: 480)
         .onAppear { focused = true }
         .toolbar {
-            ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
+            ToolbarItem(placement: .cancellationAction) { Button("取消") { dismiss() } }
             ToolbarItem(placement: .confirmationAction) {
-                Button("Download", action: download).disabled(id == nil)
+                Button("下载", action: download).disabled(id == nil)
             }
         }
     }
 
     private var prompt: String {
         switch target {
-        case .model: "owner/model or owner/model:variant"
+        case .model: "所有者/模型 或 所有者/模型:变体"
         case .component(.draft, _): "owner/name"
-        case .component(.lora, _): "owner/name or owner/name:de/peft"
+        case .component(.lora, _): "所有者/名称 或 所有者/名称:de/peft"
         }
     }
 

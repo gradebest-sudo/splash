@@ -37,9 +37,9 @@ struct MainView: View {
                 if state.available {
                     ToolbarItem {
                         Button { state.toggleDrawer() } label: {
-                            Label("Terminal and Logs", systemImage: "terminal")
+                            Label("终端和日志", systemImage: "terminal")
                         }
-                        .help(state.showsDrawer ? "Hide Terminal and Logs (⌘J)" : "Show Terminal and Logs (⌘J)")
+                        .help(state.showsDrawer ? "隐藏终端和日志 (⌘J)" : "显示终端和日志 (⌘J)")
                     }
                     ToolbarItem { ServerButton() }
                         .sharedBackgroundVisibility(.hidden)
@@ -121,7 +121,7 @@ struct SectionSwitch: View {
 
     var body: some View {
         Segments(selected: state.section, height: 28, pick: { state.section = $0 }, segments: [
-            .init(title: "Chat", value: .chat, help: "Chat with the model that runs (⌘2)"),
+            .init(title: "聊天", value: .chat, help: "与正在运行的模型聊天 (⌘2)"),
         ])
     }
 }
@@ -268,8 +268,8 @@ struct SidebarButton: View {
                 .contentShape(.circle)
         }
         .buttonStyle(HoverStyle(padding: EdgeInsets(), shape: AnyShape(.circle)))
-        .accessibilityLabel(state.showsSidebar ? "Hide Sidebar" : "Show Sidebar")
-        .help(state.showsSidebar ? "Hide Sidebar (⌘B)" : "Show Sidebar (⌘B)")
+        .accessibilityLabel(state.showsSidebar ? "隐藏侧边栏" : "显示侧边栏")
+        .help(state.showsSidebar ? "隐藏侧边栏 (⌘B)" : "显示侧边栏 (⌘B)")
         .disabled(state.section == .server)
     }
 }
@@ -286,15 +286,15 @@ extension AppState {
     var serverTitle: String {
         if installer.running {
             return switch installer.work {
-            case .removal: "Deleting…"
-            case .check where installer.progress == nil: "Checking…"
-            default: "Downloading…"
+            case .removal: "正在删除…"
+            case .check where installer.progress == nil: "正在检查…"
+            default: "正在下载…"
             }
         }
-        guard let name = server.model.map(catalog.name(of:)) else { return "Server" }
+        guard let name = server.model.map(catalog.name(of:)) else { return "服务器" }
         switch server.phase {
         case .starting, .ready, .stopping: return name
-        case .stopped, .failed: return "Server"
+        case .stopped, .failed: return "服务器"
         }
     }
 }
@@ -333,7 +333,7 @@ struct ServerButton: View {
         .buttonStyle(HoverStyle(padding: EdgeInsets(), shape: AnyShape(.capsule)))
         .animation(Motion.settle, value: selected)
         .help("\(state.downloadStatus ?? state.status) (⌘1)")
-        .accessibilityLabel("Server")
+        .accessibilityLabel("服务器")
         .accessibilityValue(state.downloadStatus ?? state.status)
         .accessibilityAddTraits(selected ? .isSelected : [])
     }

@@ -35,8 +35,8 @@ const transcript = (() => {
     '<div class="thought"><div class="fold"><div class="reasoning"><div class="text"><div></div></div></div></div></div></div>' +
     '<div class="markdown"></div>' +
     '<p class="error"><span class="glyph warning"></span><span class="message"></span></p>' +
-    '<div class="actions"><button type="button" class="hover copy-reply" title="Copy" aria-label="Copy Reply">' + markdown.copyGlyphs +
-    '</button><button type="button" class="hover again" aria-label="Ask Again"><span class="glyph again"></span></button>' +
+    '<div class="actions"><button type="button" class="hover copy-reply" title="复制" aria-label="复制回复">' + markdown.copyGlyphs +
+    '</button><button type="button" class="hover again" aria-label="再问一次"><span class="glyph again"></span></button>' +
     '<span class="details"></span></div>';
 
   // Draws `message`; a reply's Markdown `later` where it is above a conversation's first screen.

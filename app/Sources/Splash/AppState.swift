@@ -200,12 +200,12 @@ final class AppState {
     var serverStatus: ServerStatus {
         switch server.phase {
         case .stopped:
-            return ServerStatus(look: .off, phrase: "Not running")
+            return ServerStatus(look: .off, phrase: "未运行")
         case .starting:
             return ServerStatus(look: .loading, phrase: server.stepPhrase, note: server.step.note)
         case .stopping:
-            guard let next = server.next else { return ServerStatus(look: .off, phrase: "Stopping…") }
-            return ServerStatus(look: .off, phrase: next == server.model ? "Restarting…" : "Switching to \(displayName(of: next))…")
+            guard let next = server.next else { return ServerStatus(look: .off, phrase: "正在停止…") }
+            return ServerStatus(look: .off, phrase: next == server.model ? "正在重启…" : "正在切换到 \(displayName(of: next))…")
         case .ready:
             let look: MarkLook = switch server.serving {
             case .running: .on
@@ -214,7 +214,7 @@ final class AppState {
             }
             return ServerStatus(look: look, phrase: server.serving.rawValue)
         case .failed:
-            return ServerStatus(look: .failed, phrase: "Ran into a problem")
+            return ServerStatus(look: .failed, phrase: "遇到了问题")
         }
     }
 
@@ -228,7 +228,7 @@ final class AppState {
     }
 
     private func sentence(_ phrase: String) -> String {
-        guard server.phase != .stopped, let model = server.model else { return "No model running" }
+        guard server.phase != .stopped, let model = server.model else { return "没有模型在运行" }
         return "\(displayName(of: model)) · \(phrase)"
     }
 
@@ -292,18 +292,18 @@ final class AppState {
         // The shell's Hugging Face settings, read beside the checks, for all the app runs after them.
         let shellSettings = Task { await Runtime.readShellSettings(drawer.shell()) }
         if let reason = await runtime.unsupportedReason() {
-            blocker = Blocker(title: "This Mac Can’t Run Splash", symbol: "exclamationmark.triangle", message: reason)
+            blocker = Blocker(title: "这台 Mac 无法运行 Splash", symbol: "exclamationmark.triangle", message: reason)
             return
         }
         if Self.mustMoveToApplications(Bundle.main.bundleURL) {
-            blocker = Blocker(title: "Move Splash to Applications", symbol: "externaldrive",
-                              message: "Splash can’t run from the disk image. Drag it to your Applications folder, then open it from there.")
+            blocker = Blocker(title: "请将 Splash 移到“应用程序”", symbol: "externaldrive",
+                              message: "Splash 不能直接从磁盘映像运行。请把它拖到“应用程序”文件夹，再从那里打开。")
             return
         }
         runtime.shellSettings.set(await shellSettings.value)
         // Every program of the runtime refuses a data folder it can't keep its data in.
         if let problem = runtime.dataProblem {
-            blocker = Blocker(title: "Splash Can’t Use Its Data Folder", symbol: "folder.badge.questionmark", message: problem)
+            blocker = Blocker(title: "Splash 无法使用它的数据文件夹", symbol: "folder.badge.questionmark", message: problem)
             return
         }
         // The drafts of chats gone since, deleted by another copy of the app, go, unless a chat
@@ -314,8 +314,8 @@ final class AppState {
         // the window shows the models, so that it lists from the first only those it offers.
         let served = Task { await runtime.families() }
         await listed()
-        await installer.stopLeftover { self.launchWait = "Stopping the download Splash left running…" }
-        await server.stopLeftover { self.launchWait = "Stopping the model Splash left running…" }
+        await installer.stopLeftover { self.launchWait = "正在停止 Splash 上次留下的下载…" }
+        await server.stopLeftover { self.launchWait = "正在停止 Splash 上次留下的模型…" }
         families = await served.value
         server.families = families
         launchWait = nil
@@ -458,13 +458,13 @@ final class AppState {
         var message: String? {
             var lines: [String] = []
             if requests > 0, let model {
-                lines.append("\(model) is answering \(requests == 1 ? "a request" : "\(requests) requests").")
+                lines.append("\(model) 正在回答 \(requests == 1 ? "a request" : "\(requests) requests").")
             }
             if let download {
-                lines.append("\(download) is still downloading. If you quit, it stops. Download it again later to go on: the files it finished are kept.")
+                lines.append("\(download) 仍在下载。如果退出，它会停止。之后重新下载可继续：已完成的文件会保留。")
             }
             if programs > 0 {
-                lines.append(programs == 1 ? "A terminal is running a program." : "\(programs) terminals are running programs.")
+                lines.append(programs == 1 ? "有一个终端在运行程序。" : "\(programs) 个终端在运行程序。")
             }
             return lines.isEmpty ? nil : lines.joined(separator: "\n\n")
         }
@@ -550,7 +550,7 @@ final class AppState {
                                               limits: Server.Limits?) -> String? {
         guard !attachments.isEmpty else { return nil }
         let pdfs = attachments.filter { $0.kind == .pdf }
-        guard vision else { return pdfs.isEmpty ? "This model can’t see images" : "This model can’t read PDFs" }
+        guard vision else { return pdfs.isEmpty ? "此模型不能看图片" : "此模型不能读 PDF" }
         guard let limits else { return nil }
         // What a request takes of attachments together: their PDFs' bytes and pages; images, each of
         // a PDF's pages one; and their bytes, sent as base64, a third larger.
@@ -559,39 +559,39 @@ final class AppState {
         let images = { (all: [Attachment]) in all.reduce(0) { $0 + ($1.kind == .pdf ? $1.pages ?? 1 : 1) } }
         let encoded = { (all: [Attachment]) in (all.reduce(0) { $0 + $1.bytes } + 2) / 3 * 4 }
         if let pdf = pdfs.first(where: { $0.bytes > limits.pdf_bytes }) {
-            return "\(pdf.name ?? "This PDF") is larger than the model’s \(Format.size(Int64(limits.pdf_bytes))) limit"
+            return "\(pdf.name ?? "此 PDF") 超过模型的 \(Format.size(Int64(limits.pdf_bytes))) 上限"
         }
         if let pdf = pdfs.first(where: { ($0.pages ?? 0) > limits.pdf_pages }) {
-            return "\(pdf.name ?? "This PDF") has more than the model’s \(limits.pdf_pages) pages"
+            return "\(pdf.name ?? "此 PDF") 的页数超过模型的 \(limits.pdf_pages) 页上限"
         }
         if pdfBytes(attachments) > limits.pdf_bytes {
-            return "These PDFs are larger together than the model’s \(Format.size(Int64(limits.pdf_bytes))) limit"
+            return "这些 PDF 合计超过模型的 \(Format.size(Int64(limits.pdf_bytes))) 上限"
         }
         if attachments.contains(where: { $0.kind == .image && $0.bytes > limits.image_bytes }) {
-            return "An image is larger than the model’s \(Format.size(Int64(limits.image_bytes))) limit"
+            return "有一张图片超过模型的 \(Format.size(Int64(limits.image_bytes))) 上限"
         }
         if images(attachments) > limits.images {
-            return "The images and PDF pages are more than the model’s \(limits.images)"
+            return "图片和 PDF 页数超过模型的 \(limits.images) 上限"
         }
         if pdfPages(attachments) > limits.pdf_pages {
-            return "These PDFs have more pages together than the model’s \(limits.pdf_pages)"
+            return "这些 PDF 合计页数超过模型的 \(limits.pdf_pages) 页上限"
         }
         if encoded(attachments) > limits.request_bytes {
-            return "The attachments are larger than one message to the model takes"
+            return "附件总大小超过了发给模型的一条消息上限"
         }
         // With the chat's earlier ones, which a new chat leaves behind.
         let carried = earlier + attachments
         if pdfBytes(carried) > limits.pdf_bytes {
-            return "This chat’s PDFs are larger together than the model’s \(Format.size(Int64(limits.pdf_bytes))) limit. Start a new chat to attach more."
+            return "此聊天的 PDF 合计超过模型的 \(Format.size(Int64(limits.pdf_bytes))) 上限。请新建聊天以添加更多。"
         }
         if images(carried) > limits.images {
-            return "This chat’s images and PDF pages are more than the model’s \(limits.images). Start a new chat to attach more."
+            return "此聊天的图片和 PDF 页数超过模型的 \(limits.images) 上限。请新建聊天以添加更多。"
         }
         if pdfPages(carried) > limits.pdf_pages {
-            return "This chat’s PDFs have more pages together than the model’s \(limits.pdf_pages). Start a new chat to attach more."
+            return "此聊天的 PDF 合计页数超过模型的 \(limits.pdf_pages) 页上限。请新建聊天以添加更多。"
         }
         if encoded(carried) > limits.request_bytes {
-            return "This chat’s attachments are larger than one message to the model takes. Start a new chat to attach more."
+            return "此聊天的附件超过了发给模型的一条消息上限。请新建聊天以添加更多。"
         }
         return nil
     }
@@ -648,7 +648,8 @@ final class AppState {
         guard server.phase == .ready, let model = server.model else { return nil }
         return ChatTarget(url: server.settings.url, model: model, acceptsImages: server.acceptsImages, effort: effort,
                           context: server.context, apiKey: server.settings.apiKey,
-                          webSearchEnabled: defaults.bool(forKey: "webSearchEnabled"))
+                          webSearchEnabled: defaults.object(forKey: "webSearchEnabled") == nil
+                              || defaults.bool(forKey: "webSearchEnabled"))
     }
 
     /// The reasoning effort messages to the model that runs ask for, as chosen for it; empty for
@@ -685,9 +686,9 @@ final class AppState {
         let panel = NSOpenPanel()
         panel.canChooseDirectories = true
         panel.canChooseFiles = false
-        panel.prompt = "Choose"
-        let gone = missing ? agentFolder.map { "“\($0.lastPathComponent)” can’t be found. " } ?? "" : ""
-        panel.message = gone + "Choose the project folder the coding agents work in."
+        panel.prompt = "选择"
+        let gone = missing ? agentFolder.map { "“\($0.lastPathComponent)” 找不到。" } ?? "" : ""
+        panel.message = gone + "选择编程智能体工作的项目文件夹。"
         panel.directoryURL = agentFolder
         NSApp.activate()
         guard panel.runModal() == .OK, let folder = panel.url else { return false }

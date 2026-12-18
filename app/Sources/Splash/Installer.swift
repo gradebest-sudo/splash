@@ -8,8 +8,8 @@ enum ModelComponent: String, Codable, Sendable {
 
     var title: String {
         switch self {
-        case .draft: "Draft Model"
-        case .lora: "LoRA Adapter"
+        case .draft: "草稿模型"
+        case .lora: "LoRA 适配器"
         }
     }
 }
@@ -113,12 +113,12 @@ final class Installer {
     /// whether it did what was asked.
     nonisolated static func words(_ result: Result, name: String) -> (title: String, detail: String, done: Bool) {
         switch result {
-        case .checked(.updated): ("\(name) is updated", "Its next start uses the new files.", true)
-        case .checked(.upToDate): ("\(name) is up to date", "Hugging Face has nothing newer.", true)
-        case .checked(.unreachable): ("Splash couldn’t check \(name) for updates", "Hugging Face was not reachable.", false)
-        case .checked(.kept): ("Splash couldn’t update \(name)", "It kept the installed version.", false)
-        case .deleted(let freed) where freed > 0: ("Deleted \(name)", "Freed \(Format.size(freed)).", true)
-        case .deleted: ("Deleted \(name)", "Its files stayed: other models or tools use them.", true)
+        case .checked(.updated): ("\(name) 已更新", "下次启动会使用新文件。", true)
+        case .checked(.upToDate): ("\(name) 已是最新", "Hugging Face 上没有更新的版本。", true)
+        case .checked(.unreachable): ("Splash 无法检查 \(name) 的更新", "无法连接 Hugging Face。", false)
+        case .checked(.kept): ("Splash 无法更新 \(name)", "已保留已安装的版本。", false)
+        case .deleted(let freed) where freed > 0: ("已删除 \(name)", "已释放 \(Format.size(freed))。", true)
+        case .deleted: ("已删除 \(name)", "它的文件已保留：其他模型或工具还在用。", true)
         }
     }
 
@@ -132,19 +132,19 @@ final class Installer {
         switch failure.kind {
         case "disk":
             if let needed = failure.needed, let available = failure.available {
-                return "It needs \(Format.size(needed)) of disk space, \(Format.size(needed - available)) more than is free. "
-                    + "Free some space, then try again."
+                return "它需要 \(Format.size(needed)) 磁盘空间，比可用空间多 \(Format.size(needed - available))。"
+                    + "请先腾出一些空间，再重试。"
             }
-            return "The disk is full. Free some space, then try again."
+            return "磁盘已满。请腾出一些空间，再重试。"
         case "not_found":
-            return "Hugging Face has no public model named \(name). Check the name, then try again."
+            return "Hugging Face 上没有名为 \(name) 的公开模型。请检查名称后重试。"
         case "offline":
-            return "Splash couldn’t reach Hugging Face. Check the internet connection, then try again."
+            return "Splash 无法连接 Hugging Face。请检查网络后重试。"
         case "interrupted":
-            return "The connection to Hugging Face dropped during the download. Check the internet connection, then try again."
+            return "下载时与 Hugging Face 的连接中断。请检查网络后重试。"
         case "auth":
-            return "Hugging Face refused access to \(name). Sign in with an account that can read it (hf auth login) and, "
-                + "if the model asks, accept its terms at huggingface.co/\(name), then try again."
+            return "Hugging Face 拒绝访问 \(name)。请用能读取它的账号登录（hf auth login），并且"
+                + "如果模型要求，请在 huggingface.co/\(name) 接受其条款，然后重试。"
         default:
             return failure.message
         }
@@ -177,10 +177,10 @@ final class Installer {
         /// downloads it.
         func phrase(_ name: String, downloading: Bool) -> String {
             switch self {
-            case .download: "Downloading \(name)"
-            case .component(let kind, _): "Downloading \(name) (\(kind.title))"
-            case .check: downloading ? "Downloading \(name)" : "Checking \(name) for updates"
-            case .removal: "Deleting \(name)"
+            case .download: "正在下载 \(name)"
+            case .component(let kind, _): "正在下载 \(name) (\(kind.title))"
+            case .check: downloading ? "正在下载 \(name)" : "正在检查 \(name) 的更新"
+            case .removal: "正在删除 \(name)"
             }
         }
     }
@@ -271,14 +271,14 @@ final class Installer {
                 exited: { [weak self] in self?.exited($0, unlinked: removed) }
             )
         } catch {
-            failure = (model, "Splash couldn’t start: \(error.localizedDescription)")
+            failure = (model, "Splash 无法启动：\(error.localizedDescription)")
             self.model = nil
             return
         }
         guard work != .removal else { return }
         // A download takes long; the Mac must not sleep through it.
         activity = ProcessInfo.processInfo.beginActivity(
-            options: [.userInitiated, .idleSystemSleepDisabled], reason: "Downloading \(model)")
+            options: [.userInitiated, .idleSystemSleepDisabled], reason: "正在下载 \(model)")
     }
 
     /// Stops the download: SIGINT, as Ctrl+C sends, then SIGKILL if it is still running 5 s later.
@@ -354,7 +354,7 @@ final class Installer {
             case .component(let kind, let target):
                 guard !cancelled else { return }
                 guard let component, component.kind == kind, component.repo == model, component.path.hasPrefix("/") else {
-                    failure = (model, "The download did not return a folder for this selection.")
+                    failure = (model, "下载没有为此选择返回文件夹。")
                     return
                 }
                 componentInstalled(target, component)
@@ -365,7 +365,7 @@ final class Installer {
             }
         } else if !cancelled {
             failure = (model, reported.map { Self.problem($0, model: model) }
-                ?? "It stopped unexpectedly. The log has the details.")
+                ?? "它意外停止了。详情见日志。")
         }
     }
 }

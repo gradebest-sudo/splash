@@ -19,7 +19,7 @@ struct LaunchOptions: View {
             if state.server.phase == .ready, let cost = state.server.lanesCost {
                 LanesCostNote(cost: cost)
             }
-            DisclosureRow(title: "Advanced", open: row.disclosure($advanced) { row.view },
+            DisclosureRow(title: "高级", open: row.disclosure($advanced) { row.view },
                           count: groups.reduce(0) { $0 + $1.count })
                 .background(ViewAnchor { row.view = $0 })
             if advanced {
@@ -54,7 +54,7 @@ struct LaunchOptions: View {
                 // under it moved. It shows within `settle` and goes at once.
                 let defaults = state.options.defaults(for: family)
                 let changed = state.options != defaults
-                Button("Restore Defaults") { state.options = defaults }
+                Button("恢复默认") { state.options = defaults }
                     .buttonStyle(.hover)
                     .foregroundStyle(.tint)
                     .font(.callout)
@@ -87,12 +87,12 @@ struct LaunchOptions: View {
         var preview: String? {
             switch id {
             case .main: nil
-            case .memory: options.contains { $0.flag == "--expert-memory" } ? "KV cache · Experts" : "KV cache"
-            case .cache: "Size · Checkpoints"
-            case .inference: options.contains { $0.flag == "--loop-adapter" } ? "Loop · Precision" : "Precision · Repeatability"
-            case .network: "Port · API key"
-            case .api: options.contains { $0.flag == "--default-reasoning-effort" } ? "Thinking · Sampling" : "Aliases · Sampling"
-            case .requests: "Queue · Timeouts"
+            case .memory: options.contains { $0.flag == "--expert-memory" } ? "KV 缓存 · 专家" : "KV 缓存"
+            case .cache: "大小 · 检查点"
+            case .inference: options.contains { $0.flag == "--loop-adapter" } ? "Loop · 精度" : "精度 · 可重复性"
+            case .network: "端口 · API 密钥"
+            case .api: options.contains { $0.flag == "--default-reasoning-effort" } ? "思考 · 采样" : "别名 · 采样"
+            case .requests: "队列 · 超时"
             }
         }
     }
@@ -146,7 +146,7 @@ private struct LanesCostNote: View {
     let cost: Server.LanesCost
 
     var body: some View {
-        Label("The model running answers \(cost.lanes) requests at once, which leaves \(ContextLength.title(cost.context)) of context; 4 would leave \(ContextLength.title(cost.defaultContext)).",
+        Label("正在运行的模型同时回答 \(cost.lanes) 个请求，留给上下文的是 \(ContextLength.title(cost.context))；设为 4 会留下 \(ContextLength.title(cost.defaultContext))。",
               systemImage: "info.circle")
             .font(.callout)
             .foregroundStyle(.secondary)
@@ -161,7 +161,7 @@ private struct CacheOffNote: View {
     let reason: String
 
     var body: some View {
-        Label("The model running has the SSD cache off: \(reason).", systemImage: "exclamationmark.triangle.fill")
+        Label("正在运行的模型已关闭 SSD 缓存：\(reason)。", systemImage: "exclamationmark.triangle.fill")
             .font(.callout)
             .foregroundStyle(.secondary)
             .symbolRenderingMode(.multicolor)
@@ -187,12 +187,12 @@ private struct OptionLabel: View {
         let visible = hovered || shown || focused
         HStack(spacing: 4) {
             Text(title)
-                .accessibilityLabel(modified ? "\(title), modified" : title)
+                .accessibilityLabel(modified ? "\(title), 已修改" : title)
             if modified {
                 Circle()
                     .fill(.tint)
                     .frame(width: 6, height: 6)
-                    .help("Restore Defaults clears this saved setting.")
+                    .help("“恢复默认”会清除这项已保存的设置。")
                     .accessibilityHidden(true)
             }
             Button { shown.toggle() } label: {
@@ -204,7 +204,7 @@ private struct OptionLabel: View {
             .animation(Motion.quick, value: visible)
             // A dimmed option still says what it does, and what it needs to apply.
             .environment(\.isEnabled, true)
-            .accessibilityLabel("About \(title)")
+            .accessibilityLabel("关于 \(title)")
             .popover(isPresented: $shown, arrowEdge: .bottom) {
                 VStack(alignment: .leading, spacing: 6) {
                     Text(help)
@@ -244,7 +244,7 @@ private struct SamplingRows: View {
     var body: some View {
         let values = Sampling.values(state.options["--sampling-default"])
         ForEach(Sampling.main) { row($0).padding(.leading, 42) }
-        OptionDisclosure(title: "More sampling options", open: $more,
+        OptionDisclosure(title: "更多采样选项", open: $more,
                          count: Sampling.more.count { values[$0.name] != nil }, scroll: scroll)
             .padding(.leading, 42)
         if more {
@@ -307,7 +307,7 @@ private struct OptionRow: View {
                 case .folder:
                     FolderRow(title: option.title, help: option.help, value: value)
                 case .secret:
-                    TextRow(title: option.title, help: option.help, custom: LaunchOption.Value(prompt: "None", message: "", parse: { $0.isEmpty ? nil : $0 }),
+                    TextRow(title: option.title, help: option.help, custom: LaunchOption.Value(prompt: "无", message: "", parse: { $0.isEmpty ? nil : $0 }),
                             takes: takes, secure: true, value: $state.options.apiKey, left: state.keepKey)
                         .disabled(state.keyProblem != nil)
                 }
@@ -366,9 +366,9 @@ private struct ChoicePicker: View {
         }
         let offered = choices.map { PopupItem(id: $0.value, title: $0.title) }
         let at = min(standardAt, offered.count)
-        let items = Array(offered[..<at]) + [PopupItem(id: Self.none, title: standard, badge: "Default")] + Array(offered[at...])
+        let items = Array(offered[..<at]) + [PopupItem(id: Self.none, title: standard, badge: "默认")] + Array(offered[at...])
             + [typed].compactMap { $0 }
-            + (custom == nil ? [] : [PopupItem(id: Self.other, title: "Custom…", separated: true)])
+            + (custom == nil ? [] : [PopupItem(id: Self.other, title: "自定义…", separated: true)])
         OptionLabeled(title: title, help: help) {
             // Its row names it.
             PopupMenu(items: items, chosen: value ?? Self.none) { choice in
@@ -463,13 +463,13 @@ private struct FolderRow: View {
         OptionLabeled(title: title, help: help) {
             HStack {
                 Spacer(minLength: 0)
-                Text(value.map { URL(filePath: $0).lastPathComponent } ?? "Default")
+                Text(value.map { URL(filePath: $0).lastPathComponent } ?? "默认")
                     .foregroundStyle(.secondary)
                     .truncationMode(.middle)
                     .layoutPriority(1)
                     .help(value ?? "")
                 if value != nil {
-                    Button { value = nil } label: { Text("Use Default").optionField() }.buttonStyle(.hoverFlush)
+                    Button { value = nil } label: { Text("使用默认").optionField() }.buttonStyle(.hoverFlush)
                 }
                 Button {
                     let panel = NSOpenPanel()
@@ -478,7 +478,7 @@ private struct FolderRow: View {
                     panel.canCreateDirectories = true
                     if panel.runModal() == .OK, let url = panel.url { value = url.path }
                 } label: {
-                    Text("Choose…").optionField()
+                    Text("选择…").optionField()
                 }
                 .buttonStyle(.hoverFlush)
             }
@@ -518,9 +518,9 @@ private struct CustomValueSheet: View {
             focused = true
         }
         .toolbar {
-            ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
+            ToolbarItem(placement: .cancellationAction) { Button("取消") { dismiss() } }
             ToolbarItem(placement: .confirmationAction) {
-                Button("Set", action: done).disabled(value == nil)
+                Button("设置", action: done).disabled(value == nil)
             }
         }
     }

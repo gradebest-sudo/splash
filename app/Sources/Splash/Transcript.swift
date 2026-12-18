@@ -21,7 +21,7 @@ final class Transcript {
     /// A transcript of conversations whose attachments are kept in `attachments`.
     init(runtime: Runtime, attachments: URL) {
         images = ChatImages(folder: attachments)
-        page = WebPage("transcript", in: "Transcript", runtime: runtime,
+        page = WebPage("transcript", in: "对话记录", runtime: runtime,
                        glyphs: ["again": Glyph("arrow.clockwise", size: 12), "document": Glyph("doc.text", size: 20, weight: .light)],
                        schemes: [ChatImages.scheme: images])
         page.receive = { [weak self] message in
@@ -150,7 +150,7 @@ struct TranscriptMessage: Encodable, Equatable {
         line = message.role == .assistant ? ReplyLine(message, live: live, asleep: asleep) : nil
         self.live = live != nil
         details = [message.model.map(name), message.tokensPerSecond.map { "\(Format.whole($0)) tok/s" },
-                   message.stopped == true ? "Stopped" : nil]
+                   message.stopped == true ? "已停止" : nil]
             .compactMap { $0 }.joined(separator: " · ")
     }
 
@@ -204,16 +204,16 @@ extension ReplyLine {
         let waiting = message.text.isEmpty ? live : nil
         if let live = waiting, message.reasoning.isEmpty {
             // After the idle release, the model loads again before it reads.
-            verb = asleep ? "Loading into memory" : "Reading"
+            verb = asleep ? "正在加载到内存" : "正在阅读"
             facts = asleep ? nil : live.read.map { "\(Int($0 * 100))%" }
             since = facts == nil ? live.asked : nil
         } else if let started = waiting?.thinking {
-            verb = "Thinking"
+            verb = "思考"
             facts = nil
             since = started
         } else if !message.reasoning.isEmpty {
-            verb = "Thinking"
-            let facts = [message.reasoningTokens.map { "\(Format.count($0)) tokens" }, message.thinkingTime.map(Format.seconds)]
+            verb = "思考"
+            let facts = [message.reasoningTokens.map { "\(Format.count($0)) 个 token" }, message.thinkingTime.map(Format.seconds)]
                 .compactMap { $0 }.joined(separator: " · ")
             self.facts = facts.isEmpty ? nil : facts
             since = nil

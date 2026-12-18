@@ -49,7 +49,7 @@ html, body {
 html { scrollbar-gutter: stable both-edges; }
 
 body {
-  font: 15px/19px -apple-system, sans-serif;
+  font: 17px/23px -apple-system, sans-serif;
   color: var(--label);
   overflow-wrap: anywhere;
 }
@@ -168,7 +168,7 @@ button {
 }
 
 .pdf-details {
-  font-size: 12px;
+  font-size: 14px;
   opacity: 0.6;
 }
 
@@ -188,7 +188,7 @@ button {
   display: flex;
   align-items: center;
   margin-left: -6px;
-  font-size: 12px;
+  font-size: 14px;
   line-height: 15px;
   color: var(--secondary);
   user-select: none;
@@ -201,7 +201,7 @@ button {
    was stopped. */
 .details {
   padding-left: 6px;
-  font-size: 11px;
+  font-size: 13px;
   line-height: 14px;
   font-variant-numeric: tabular-nums;
 }
@@ -225,7 +225,7 @@ button {
 
 .toggle {
   margin-left: -6px;
-  font-size: 12px;
+  font-size: 14px;
   line-height: 15px;
   color: var(--secondary);
   font-variant-numeric: tabular-nums;
@@ -266,7 +266,7 @@ button {
 /* The model's thinking, set apart by a rule at its side as quotes are (markdown.css). */
 .reasoning {
   margin-top: 8px;
-  font-size: 13px;
+  font-size: 15px;
   line-height: 16px;
   color: var(--secondary);
   white-space: pre-wrap;
@@ -288,7 +288,7 @@ button {
   display: flex;
   align-items: center;
   gap: 7.5px;
-  font-size: 12px;
+  font-size: 14px;
   line-height: 15px;
   color: var(--secondary);
 }

@@ -165,7 +165,7 @@ final class Draft {
     }
 
     private static func unattached(_ failed: Int) -> String {
-        failed == 1 ? "An image couldn’t be attached" : "\(failed) images couldn’t be attached"
+        failed == 1 ? "有一张图片无法添加" : "\(failed) 张图片无法添加"
     }
 
     /// Attaches the PDFs at `urls` as they are, with their names and pages, read and kept away from
@@ -185,7 +185,7 @@ final class Draft {
                 draft.attaching -= urls.count
                 let failed = read.filter { $0.1 == nil }.map { $0.0.lastPathComponent }
                 if let first = failed.first {
-                    draft.notice = failed.count == 1 ? "“\(first)” couldn’t be read" : "\(failed.count) PDFs couldn’t be read"
+                    draft.notice = failed.count == 1 ? "“\(first)” 无法读取" : "\(failed.count) 个 PDF 无法读取"
                 }
             }
         }
@@ -310,7 +310,8 @@ struct Composer: View {
     @Environment(\.colorScheme) private var colorScheme
     @Bindable var draft: Draft
     @State private var picking = false
-    @AppStorage("webSearchEnabled") private var webSearchEnabled = false
+    @State private var voice = VoiceInput()
+    @AppStorage("webSearchEnabled") private var webSearchEnabled = true
 
     var body: some View {
         let images = state.server.acceptsImages
@@ -323,14 +324,25 @@ struct Composer: View {
                 } icon: {
                     Image(systemName: "exclamationmark.triangle.fill").symbolRenderingMode(.multicolor)
                 }
-                .font(.system(size: 12))
+                .font(.system(size: 14))
+            }
+            if let voiceMessage = voice.message {
+                HStack(spacing: 8) {
+                    Image(systemName: voice.isRecording ? "mic.fill" : "mic")
+                        .foregroundStyle(voice.isRecording ? .red : .secondary)
+                    Text(voiceMessage).foregroundStyle(.secondary)
+                    if voice.needsSettings {
+                        Button("打开系统设置") { voice.openSettings() }
+                    }
+                }
+                .font(.system(size: 14))
             }
             if !draft.attachments.isEmpty {
                 Attachments(draft: draft, held: held)
             }
             ComposerField(text: $draft.text, chat: state.chats.selection, focusRequests: draft.focusRequests,
                           yields: state.terminalShows, held: held,
-                          placeholder: "Message Splash", submit: state.sendDraft, cancel: stop, acceptsImages: images && !held,
+                          placeholder: "给 Splash 发消息", submit: state.sendDraft, cancel: stop, acceptsImages: images && !held,
                           attach: { draft.attach($0, unreadable: $1) }, attachPDFs: { draft.attach(pdfs: $0) })
                 .alignmentGuide(.composerPlain) { $0[.top] - Self.inset }
             // As the server's stage changes them (`MainView`), a control that goes goes at once, and
@@ -341,8 +353,8 @@ struct Composer: View {
                 if images {
                     Button { if !held { picking = true } } label: { Image(systemName: "plus") }
                         .foregroundStyle(.secondary)
-                        .help("Attach Images or PDFs")
-                        .accessibilityLabel("Attach Images or PDFs")
+                        .help("添加图片或 PDF")
+                        .accessibilityLabel("添加图片或 PDF")
                         .transition(Motion.comingAndGoing)
                 }
                 EngineSlot()
@@ -352,16 +364,20 @@ struct Composer: View {
                         .transition(Motion.comingAndGoing)
                 }
                 EffortMenu()
-                Toggle(isOn: $webSearchEnabled) { Image(systemName: "globe") }
-                    .toggleStyle(.button)
-                    .help(String(localized: "Search the web before answering", bundle: .module))
-                    .accessibilityLabel(String(localized: "Search the web", bundle: .module))
+                Toggle(isOn: $webSearchEnabled) {
+                    Image(systemName: "globe")
+                        .font(.system(size: 15))
+                }
+                    .toggleStyle(.switch)
+                    .controlSize(.small)
+                    .help(webSearchEnabled ? "联网开：回答前自动联网搜索" : "联网关：纯本地回答，不发网络请求")
+                    .accessibilityLabel("联网")
                 Button {
-                    NSApplication.shared.sendAction(Selector(("startDictation:")), to: nil, from: nil)
-                } label: { Image(systemName: "mic") }
-                    .foregroundStyle(.secondary)
-                    .help(String(localized: "Start voice input (macOS Dictation)", bundle: .module))
-                    .accessibilityLabel(String(localized: "Start voice input", bundle: .module))
+                    voice.toggle(currentText: draft.text) { draft.text = $0 }
+                } label: { Image(systemName: voice.isRecording ? "mic.fill" : "mic") }
+                    .foregroundStyle(voice.isRecording ? .red : .secondary)
+                    .help(voice.isRecording ? "停止语音输入" : "开始中文语音输入")
+                    .accessibilityLabel(voice.isRecording ? "停止语音输入" : "开始语音输入")
                 // Send turns into Stop at once, as a control's title changes, or as the composer moves
                 // with a new chat's first message: on an animation of its own, the button moved
                 // apart from the composer, ahead of it.
@@ -373,8 +389,8 @@ struct Composer: View {
                 .buttonStyle(InkCircle())
                 .disabled(!streaming && !state.canSendDraft)
                 .keyboardShortcut(streaming ? KeyboardShortcut(".", modifiers: .command) : nil)
-                .help(streaming ? "Stop" : help)
-                .accessibilityLabel(streaming ? "Stop" : "Send")
+                .help(streaming ? "停止" : help)
+                .accessibilityLabel(streaming ? "停止" : "发送")
             }
             .buttonStyle(.hover)
             // The first control's glyph on the text's edge.
@@ -425,15 +441,15 @@ struct Composer: View {
     private var streaming: Bool { state.chats.answering }
 
     private var help: String {
-        if !state.server.answers { return "Available once a model is running" }
-        if draft.attaching > 0 { return "Reading the attachments…" }
+        if !state.server.answers { return "模型运行后可用" }
+        if draft.attaching > 0 { return "正在读取附件…" }
         if let streaming = state.chats.streaming, streaming != state.chats.selection {
             let title = state.chats.conversations.first { $0.id == streaming }?.title ?? ""
-            return title.isEmpty ? "Wait for the reply in another chat" : "Wait for the reply in “\(title)”"
+            return title.isEmpty ? "在另一个聊天中等待回复" : "在“\(title)”中等待回复"
         }
         if let problem = state.attachmentProblem { return problem }
         if let note = state.overflow?.note { return note }
-        return "Send"
+        return "发送"
     }
 
     /// Stops the open chat's request, the way Escape cancels; false when none is under way.
@@ -459,7 +475,7 @@ private struct ContextRing: View {
             .animation(Motion.settle, value: usage)
             .help(usage?.explanation ?? "")
             .accessibilityElement()
-            .accessibilityLabel("Context")
+            .accessibilityLabel("上下文")
             .accessibilityValue(usage?.explanation ?? "")
     }
 
@@ -520,7 +536,7 @@ private struct EngineSlot: View {
         let name = server.model.map(state.displayName(of:)) ?? ""
         let words = switch server.phase {
         case .ready where !server.recovering: name
-        case .stopped: state.installed.isEmpty ? "No model on this Mac" : "No model running"
+        case .stopped: state.installed.isEmpty ? "这台 Mac 上没有模型" : "没有模型在运行"
         default: state.status
         }
         let mark = StatusMark(look: state.serverStatus.look, since: server.since, size: 12)
@@ -529,18 +545,18 @@ private struct EngineSlot: View {
                 HStack(spacing: 6) {
                     mark
                     Text(words).foregroundStyle(.secondary).contentTransition(.identity)
-                    Text("Open Server").foregroundStyle(.tint)
+                    Text("打开服务器").foregroundStyle(.tint)
                 }
                 .font(.callout)
                 .lineLimit(1)
             }
-            .help("Open Server (⌘1)")
+            .help("打开服务器 (⌘1)")
         } else {
             // The models by their ids, and Manage Models… by an empty one, which no model has.
             let models = state.installed.map { model in
                 PopupItem(id: model.id, title: state.displayName(of: model.id), disabled: !state.canStart(model.id))
             }
-            PopupMenu(header: "Model", items: models + [PopupItem(id: "", title: "Manage Models…", separated: true)],
+            PopupMenu(header: "模型", items: models + [PopupItem(id: "", title: "管理模型…", separated: true)],
                       chosen: state.checkedModel, above: true) { choice in
                 if choice.isEmpty { state.section = .server } else { state.choose(choice) }
             } label: {
@@ -566,8 +582,8 @@ private struct EngineSlot: View {
                 .transaction(value: words) { $0.animation = nil }
                 .geometryGroup()
             }
-            .help("Start or Switch Models")
-            .accessibilityLabel("Model")
+            .help("启动或切换模型")
+            .accessibilityLabel("模型")
             .accessibilityValue(words)
         }
     }
@@ -586,9 +602,9 @@ private struct EffortMenu: View {
             let choices = (levels ? reasoning.efforts.reversed() : ["on"])
                 + (levels && reasoning.default == nil && thinks ? [""] : []) + ["none"]
             let chosen = state.effort.isEmpty ? initial : !levels && state.effort != "none" ? "on" : state.effort
-            PopupMenu(header: "Thinking", items: choices.map { choice in
+            PopupMenu(header: "思考", items: choices.map { choice in
                 // The default's own item is named Default already.
-                PopupItem(id: choice, title: Self.title(choice), badge: choice == initial && !choice.isEmpty ? "Default" : nil)
+                PopupItem(id: choice, title: Self.title(choice), badge: choice == initial && !choice.isEmpty ? "默认" : nil)
             }, chosen: chosen, above: true) { choice in
                 // On, for a model whose thinking is only on or off, is any effort but none.
                 state.effort = choice == initial ? "" : choice == "on" ? "medium" : choice
@@ -605,8 +621,8 @@ private struct EffortMenu: View {
             }
             .fixedSize()
             .transition(Motion.comingAndGoing)
-            .help("How much the model thinks before it answers")
-            .accessibilityLabel("Thinking")
+            .help("模型回答前思考的程度")
+            .accessibilityLabel("思考")
             .accessibilityValue(Self.title(chosen))
         }
     }
@@ -614,10 +630,10 @@ private struct EffortMenu: View {
     /// An effort's name.
     private static func title(_ effort: String) -> String {
         switch effort {
-        case "": "Default"
-        case "on": "Thinking"
-        case "none": "No Thinking"
-        case "xhigh": "Extra High"
+        case "": "默认"
+        case "on": "思考"
+        case "none": "不思考"
+        case "xhigh": "极高"
         default: effort.capitalized
         }
     }
@@ -656,7 +672,7 @@ private struct Attachments: View {
                         }
                         .buttonStyle(.borderless)
                         .offset(x: 6, y: -6)
-                        .accessibilityLabel(attachment.kind == .pdf ? "Remove PDF" : "Remove Image")
+                        .accessibilityLabel(attachment.kind == .pdf ? "移除 PDF" : "移除图片")
                     }
                 }
             }
@@ -729,7 +745,7 @@ private struct ComposerField: NSViewRepresentable {
         view.delegate = context.coordinator
         view.coordinator = context.coordinator
         view.placeholder = placeholder
-        view.font = .systemFont(ofSize: 15)
+        view.font = .systemFont(ofSize: 17)
         view.textColor = .labelColor
         view.drawsBackground = false
         view.isRichText = false
@@ -837,7 +853,7 @@ private final class MessageTextView: NSTextView {
     override func draw(_ dirtyRect: NSRect) {
         super.draw(dirtyRect)
         guard string.isEmpty else { return }
-        let attributes: [NSAttributedString.Key: Any] = [.font: font ?? .systemFont(ofSize: 15),
+        let attributes: [NSAttributedString.Key: Any] = [.font: font ?? .systemFont(ofSize: 17),
                                                          .foregroundColor: NSColor.placeholderTextColor]
         placeholder.draw(at: NSPoint(x: textContainerInset.width, y: textContainerInset.height), withAttributes: attributes)
     }

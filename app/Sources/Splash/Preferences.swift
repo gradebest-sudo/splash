@@ -198,8 +198,8 @@ struct ServeSettings: Equatable {
 /// start fetches before the server starts offline (`Server`).
 struct LaunchOption: Identifiable, Sendable {
     enum Section: String, CaseIterable {
-        case main = "Launch Options", memory = "Memory", cache = "SSD Cache"
-        case inference = "Inference", network = "Network and Access", api = "API Settings", requests = "Request Handling"
+        case main = "启动选项", memory = "内存", cache = "SSD 缓存"
+        case inference = "推理", network = "网络与访问", api = "API 设置", requests = "请求处理"
     }
 
     enum Kind {
@@ -296,7 +296,7 @@ struct LaunchOption: Identifiable, Sendable {
         guard case .choice(_, let choices, _) = kind else { return [] }
         // Thinking for a model whose efforts all render alike: its one other state.
         if flag == ModelFamily.effort, family.efforts() == [ModelFamily.thinkingOn], family.reasoning?.efforts.isEmpty == true {
-            return [(ModelFamily.thinkingOn, "Thinking")]
+            return [(ModelFamily.thinkingOn, "思考")]
         }
         // Thinking's efforts in the model's order.
         if flag == ModelFamily.effort, let efforts = family.efforts() {
@@ -311,7 +311,7 @@ struct LaunchOption: Identifiable, Sendable {
         guard case .choice(let standard, let choices, _) = kind else { return "" }
         // Thinking for a model that thinks unasked and whose efforts all render alike.
         if flag == ModelFamily.effort, let reasoning = family.reasoning, reasoning.efforts.isEmpty, reasoning.thinks != false {
-            return "Thinking"
+            return "思考"
         }
         return choices.first { $0.value == family.standard(flag) }?.title ?? standard
     }
@@ -448,10 +448,10 @@ struct ModelFamily: Decodable, Equatable, Sendable {
     func refusal(_ flag: String, _ value: String) -> String? {
         if flag == "--kv-format" {
             guard !(kvFormats ?? ["int8", "bf16"]).contains(value) else { return nil }
-            return "The model picked was not trained with this KV cache; it starts on 8-bit."
+            return "所选模型不是用这种 KV 缓存训练的；它将以 8 位启动。"
         }
         guard flag == "--max-context", let tokens = Int(value), let most = maxContextTokens, tokens > most else { return nil }
-        return "The model picked serves at most \(ContextLength.title(most)); it starts on Auto."
+        return "所选模型最多提供 \(ContextLength.title(most))；它将以“自动”启动。"
     }
 
     /// What to beware of with `value` for the option `flag`, which its models take: a context
@@ -468,42 +468,42 @@ extension LaunchOption {
 
     private static let main: [LaunchOption] = [
         LaunchOption(
-            flag: "--max-context", title: "Context length",
-            help: "How much of a conversation the model keeps in mind. Auto fits it to this Mac’s memory.",
+            flag: "--max-context", title: "上下文长度",
+            help: "模型能记住多少对话内容。“自动”会按这台 Mac 的内存适配。",
             section: .main,
-            kind: .choice(standard: "Auto", choices: ContextLength.lengths.map { (String($0), ContextLength.title($0)) },
+            kind: .choice(standard: "自动", choices: ContextLength.lengths.map { (String($0), ContextLength.title($0)) },
                           custom: Value(prompt: "100K", message: ContextLength.message,
                                         parse: { ContextLength.parse($0).map(String.init) },
                                         text: { Int($0).map(ContextLength.text) ?? $0 },
                                         title: { Int($0).map(ContextLength.title) ?? $0 }))),
         LaunchOption(
-            flag: "--max-memory", title: "Memory limit",
-            help: "The most memory the model may use, to leave room for other apps. Auto gives it what this Mac can.",
+            flag: "--max-memory", title: "内存上限",
+            help: "模型最多可用的内存，为其他应用留出空间。“自动”给它这台 Mac 能给的量。",
             section: .main,
-            kind: .choice(standard: "Auto", choices: ServeSettings.memoryLimits(memory: Catalog.memory).map { ("\($0)G", "\($0) GB") },
-                          custom: Value(prompt: "40", message: "Gigabytes, a whole number. This Mac has \(Catalog.memory) GB.",
+            kind: .choice(standard: "自动", choices: ServeSettings.memoryLimits(memory: Catalog.memory).map { ("\($0)G", "\($0) GB") },
+                          custom: Value(prompt: "40", message: "GB 数，整数。这台 Mac 有 \(Catalog.memory) GB。",
                                         parse: { Int($0.trimmingCharacters(in: .whitespaces)).flatMap { $0 > 0 ? "\($0)G" : nil } },
                                         text: { String($0.dropLast()) }, title: { "\($0.dropLast()) GB" }))),
         LaunchOption(
-            flag: "--max-concurrent-requests", title: "Max concurrent requests",
-            help: "How many requests can run at once. Higher limits use more memory and can leave less room for context.",
+            flag: "--max-concurrent-requests", title: "最大并发请求数",
+            help: "同时可运行的请求数。上限越高占用内存越多，留给上下文的空间可能越少。",
             section: .main,
             kind: .choice(standard: "4", choices: [1, 2, 3, 5, 6, 7, 8].map { (String($0), String($0)) }, custom: nil)),
         LaunchOption(
-            flag: "--gpu-share", title: "Energy Mode",
-            help: "Balanced and Power Saver use less GPU time to save power, but replies take longer. Changes apply immediately.",
+            flag: "--gpu-share", title: "能耗模式",
+            help: "“均衡”和“省电”会减少 GPU 时间以省电，但回复更慢。更改立即生效。",
             section: .main,
-            kind: .choice(standard: "High Performance", choices: GpuShare.presets, custom: nil)),
+            kind: .choice(standard: "高性能", choices: GpuShare.presets, custom: nil)),
         LaunchOption(
-            flag: "--idle-release", title: "Free memory when idle",
-            help: "An idle model frees its memory and loads again with the next message.",
+            flag: "--idle-release", title: "空闲时释放内存",
+            help: "模型空闲时会释放内存，下一条消息时重新加载。",
             section: .main,
-            kind: .choice(standard: "After 10 Minutes",
-                          choices: [("30m", "After 30 Minutes"), ("1h", "After 1 Hour"), ("off", "Never")],
-                          custom: duration(message: "Seconds, or with s, m or h, such as 45m."))),
+            kind: .choice(standard: "10 分钟后",
+                          choices: [("30m", "30 分钟后"), ("1h", "1 小时后"), ("off", "永不")],
+                          custom: duration(message: "秒数，或带 s、m、h，例如 45m。"))),
         LaunchOption(
-            flag: "--language-only", title: "Text only",
-            help: "Leaves the model’s vision out: it loads less, and refuses images and PDFs.",
+            flag: "--language-only", title: "仅文本",
+            help: "不加载模型的视觉部分：占用更少，且会拒绝图片和 PDF。",
             section: .main, kind: .toggle(on: true)),
     ]
 
@@ -512,234 +512,234 @@ extension LaunchOption {
 
     private static let memory: [LaunchOption] = [
         LaunchOption(
-            flag: "--weights", title: "Weights",
-            help: "Original loads every weight as the model’s files store it. Auto loads a model’s BF16 and F16 projections and head in 8 bits: about half their memory and faster answers, at a small cost in precision.",
-            section: .memory, kind: .choice(standard: "Original", choices: [("auto", "Auto")], custom: nil)),
+            flag: "--weights", title: "权重",
+            help: "“原始”按模型文件存储的方式加载每个权重。“自动”把模型的 BF16 和 F16 投影与头部以 8 位加载：内存约减半、回答更快，精度略有损失。",
+            section: .memory, kind: .choice(standard: "原始", choices: [("auto", "自动")], custom: nil)),
         LaunchOption(
-            flag: "--kv-format", title: "KV cache",
-            help: "How the model keeps what it has read in memory. 16-bit takes twice the memory. 4-bit is for Qwen4-35B-A3B, which was trained with it, and takes a little over half.",
+            flag: "--kv-format", title: "KV 缓存",
+            help: "模型如何在内存中保存已读内容。16 位占两倍内存。4 位适用于以此训练的 Qwen4-35B-A3B，占用略过一半。",
             section: .memory,
             kind: .choice(standard: "8-bit", choices: [("bf16", "16-bit"), ("nvfp4", "4-bit")], custom: nil)),
         LaunchOption(
-            flag: "--state-format", title: "Active state precision",
-            help: "Precision of recurrent states for requests in progress. Using 16 bits halves their memory use.",
+            flag: "--state-format", title: "活动状态精度",
+            help: "进行中请求的循环状态精度。用 16 位可让内存占用减半。",
             section: .memory, kind: .choice(standard: "32-bit", choices: [("bf16", "16-bit")], custom: nil)),
         LaunchOption(
-            flag: "--cached-states", title: "Cached state precision",
-            help: "Precision of recurrent states saved in memory and on the SSD. Exact preserves the active state’s precision and can use up to 3.25 times as much space as 8-bit.",
-            section: .memory, kind: .choice(standard: "8-bit", choices: [("exact", "Exact")], custom: nil)),
+            flag: "--cached-states", title: "缓存状态精度",
+            help: "保存在内存和 SSD 中的循环状态精度。“精确”保留活动状态的精度，最多占用 8 位的 3.25 倍空间。",
+            section: .memory, kind: .choice(standard: "8-bit", choices: [("exact", "精确")], custom: nil)),
         LaunchOption(
-            flag: "--expert-memory", title: "Expert cache",
-            help: "MoE expert weights kept in memory; the others are read from the SSD as needed. Auto gives them what the context leaves. All keeps every expert in memory.",
-            section: .memory, kind: .choice(standard: "Auto", choices: [("off", "All")], custom: size(example: "16G"))),
+            flag: "--expert-memory", title: "专家缓存",
+            help: "保存在内存中的 MoE 专家权重；其余按需从 SSD 读取。“自动”给它们上下文剩下的空间。“全部”把每个专家都保存在内存中。",
+            section: .memory, kind: .choice(standard: "自动", choices: [("off", "全部")], custom: size(example: "16G"))),
         LaunchOption(
-            flag: "--ple-memory", title: "PLE table",
-            help: "Memory for the per-layer n-gram embedding table of Qwen3.8-Flash-Next and Qwen4-35B-A3B; the rest is read from the SSD. All loads the whole table: 11.5 GB for Qwen4-35B-A3B's 4-bit GGUF, 28.8 GB for Flash-Next's.",
-            section: .memory, kind: .choice(standard: "Auto", choices: [("off", "All")], custom: size(example: "2G"))),
+            flag: "--ple-memory", title: "PLE 表",
+            help: "Qwen3.8-Flash-Next 和 Qwen4-35B-A3B 的逐层 n-gram 嵌入表所用内存；其余从 SSD 读取。“全部”加载整张表：Qwen4-35B-A3B 的 4 位 GGUF 为 11.5 GB，Flash-Next 为 28.8 GB。",
+            section: .memory, kind: .choice(standard: "自动", choices: [("off", "全部")], custom: size(example: "2G"))),
         LaunchOption(
-            flag: "--sparse-kv-memory", title: "Sparse KV cache",
-            help: "Memory for the sparse-attention KV blocks Qwen3.8-Flash-Next and Qwen4-35B-A3B read back from the SSD; never below its floor.",
-            section: .memory, kind: .choice(standard: "Auto", choices: [], custom: size(example: "1200M")),
+            flag: "--sparse-kv-memory", title: "稀疏 KV 缓存",
+            help: "Qwen3.8-Flash-Next 和 Qwen4-35B-A3B 从 SSD 读回的稀疏注意力 KV 块所用内存；不低于其下限。",
+            section: .memory, kind: .choice(standard: "自动", choices: [], custom: size(example: "1200M")),
             requires: [ssdCache]),
     ]
 
     private static let cache: [LaunchOption] = [
         LaunchOption(
-            flag: "--max-cache-disk", title: "Size",
-            help: "Room on the SSD for earlier prompts, so a long conversation goes on without reading it again. Auto follows the free space.",
+            flag: "--max-cache-disk", title: "大小",
+            help: "SSD 上为早期提示预留的空间，让长对话无需重读即可继续。“自动”跟随剩余空间。",
             section: .cache,
-            kind: .choice(standard: "Auto", choices: [("0", "Off"), ("16G", "16 GB"), ("32G", "32 GB"), ("64G", "64 GB")],
+            kind: .choice(standard: "自动", choices: [("0", "关"), ("16G", "16 GB"), ("32G", "32 GB"), ("64G", "64 GB")],
                           custom: size(example: "48G"))),
         LaunchOption(
-            flag: "--max-cache-disk-writes", title: "Daily write budget",
-            help: "How much this server can write to the SSD cache per day on average. The budget starts 25% full and refills continuously.",
+            flag: "--max-cache-disk-writes", title: "每日写入预算",
+            help: "此服务器平均每天可写入 SSD 缓存的量。预算初始为 25%，并持续补充。",
             section: .cache,
-            kind: .choice(standard: "No Limit", choices: [("100G", "100 GB"), ("200G", "200 GB"), ("500G", "500 GB")],
+            kind: .choice(standard: "无上限", choices: [("100G", "100 GB"), ("200G", "200 GB"), ("500G", "500 GB")],
                           custom: size(example: "300G")),
             requires: [ssdCache]),
         LaunchOption(
-            flag: "--cache-history-spacing", title: "Checkpoint interval",
-            help: "Set the spacing between checkpoints in earlier turns. Shorter intervals can speed up edits but write more data to the SSD.",
+            flag: "--cache-history-spacing", title: "检查点间隔",
+            help: "设置早期轮次中检查点的间隔。间隔更短可加快编辑，但会向 SSD 写入更多数据。",
             section: .cache,
-            kind: .choice(standard: "Every \(ContextLength.figure(HistorySpacing.standard)) tokens",
+            kind: .choice(standard: "每 \(ContextLength.figure(HistorySpacing.standard)) 个 token",
                           choices: [HistorySpacing.floor, 16 * 1024].map {
-                              (ContextLength.text($0), "Every \(ContextLength.figure($0)) tokens")
+                              (ContextLength.text($0), "每 \(ContextLength.figure($0)) 个 token")
                           },
                           custom: Value(prompt: "12K",
-                                        message: "A token count from \(ContextLength.figure(HistorySpacing.floor)) up, such as 12K.",
+                                        message: "token 数，从 \(ContextLength.figure(HistorySpacing.floor)) 起，例如 12K。",
                                         parse: { ContextLength.parse($0).flatMap { $0 >= HistorySpacing.floor ? ContextLength.text($0) : nil } })),
             requires: [ssdCache]),
         LaunchOption(
-            flag: "--persistent-cache", title: "Keep after stopping",
-            help: "Keep the SSD cache when the model stops so the next session can reuse it.",
+            flag: "--persistent-cache", title: "停止后保留",
+            help: "模型停止时保留 SSD 缓存，下次可复用。",
             section: .cache, kind: .toggle(on: true), requires: [ssdCache]),
         LaunchOption(
-            flag: "--cache-dir", title: "Folder",
-            help: "Choose where to store the persistent SSD cache.",
+            flag: "--cache-dir", title: "文件夹",
+            help: "选择持久 SSD 缓存的存放位置。",
             section: .cache, kind: .folder,
-            requires: [Requirement("Turn on “Keep after stopping”.") { $0["--persistent-cache"] == "true" }, ssdCache]),
+            requires: [Requirement("请开启“停止后保留”。") { $0["--persistent-cache"] == "true" }, ssdCache]),
     ]
 
     private static let inference: [LaunchOption] = [
         LaunchOption(
             flag: "--loop-adapter", title: "Loop",
-            help: "Run the middle layers of Qwen4 twice or three times per token. This slows replies and downloads a 24 MB adapter on first use.",
+            help: "每个 token 把 Qwen4 的中间层运行两遍或三遍。这会让回复变慢，首次使用会下载 24 MB 适配器。",
             section: .inference,
-            kind: .choice(standard: "Off",
-                          choices: [("\(LaunchOption.loopedQwen4):mlx/default_t2", "2 Passes"),
-                                    ("\(LaunchOption.loopedQwen4):mlx/default_t3", "3 Passes")],
+            kind: .choice(standard: "关",
+                          choices: [("\(LaunchOption.loopedQwen4):mlx/default_t2", "2 遍"),
+                                    ("\(LaunchOption.loopedQwen4):mlx/default_t3", "3 遍")],
                           custom: nil)),
         LaunchOption(
-            flag: "--verify-rows", title: "Prefer repeatable output",
-            help: "Verify the full draft at each step. This can slow replies. Changes in cache or workload can still affect output.",
-            section: .inference, kind: .choice(standard: "Off", choices: [("all", "On")], custom: nil)),
+            flag: "--verify-rows", title: "优先可重复输出",
+            help: "每一步都核验完整草稿。这会让回复变慢。缓存或负载变化仍可能影响输出。",
+            section: .inference, kind: .choice(standard: "关", choices: [("all", "开")], custom: nil)),
         LaunchOption(
-            flag: "--disable-ane", title: "Neural Engine for long prompts",
-            help: "Reads long prompts faster on models that can use it.",
+            flag: "--disable-ane", title: "长提示使用神经引擎",
+            help: "在支持的模型上更快地读取长提示。",
             section: .inference, kind: .toggle(on: false)),
         LaunchOption(
-            flag: "--recalibrate-ane", title: "Recalibrate Neural Engine",
-            help: "Measures again at each start how much of a long prompt the Neural Engine reads, which makes the start longer. Turn it on if long prompts read slower than they should, start the model once, then turn it off.",
+            flag: "--recalibrate-ane", title: "重新校准神经引擎",
+            help: "每次启动时重新测量神经引擎读取长提示的量，这会让启动更久。如果长提示读取比应有速度慢，请开启它、启动一次模型，然后再关掉。",
             section: .inference, kind: .toggle(on: true),
-            requires: [Requirement("Turn on “Neural Engine for long prompts”.") { $0["--disable-ane"] != "true" }]),
+            requires: [Requirement("请开启“长提示使用神经引擎”。") { $0["--disable-ane"] != "true" }]),
         LaunchOption(
-            flag: "--activations", title: "Activation precision",
-            help: "Auto uses 8-bit activations for some operations on M5 and newer Macs to improve speed. Choose 16-bit to avoid this loss of precision.",
-            section: .inference, kind: .choice(standard: "Auto", choices: [("auto", "Auto"), ("bf16", "16-bit")], custom: nil)),
+            flag: "--activations", title: "激活精度",
+            help: "“自动”在 M5 及更新的 Mac 上对部分运算使用 8 位激活以提速。选择 16 位可避免这种精度损失。",
+            section: .inference, kind: .choice(standard: "自动", choices: [("auto", "自动"), ("bf16", "16-bit")], custom: nil)),
     ]
 
     private static let network: [LaunchOption] = [
         LaunchOption(
-            flag: "--port", title: "Port",
-            help: "Where the model answers, for the chat, coding agents and other apps.",
+            flag: "--port", title: "端口",
+            help: "模型应答的位置，供聊天、编程智能体和其他应用使用。",
             section: .network,
             kind: .text(Value(prompt: String(ServeSettings.defaultPort), message: "",
                               parse: { Int($0).flatMap { (1...65535).contains($0) ? String($0) : nil } }), list: false)),
         LaunchOption(
-            flag: "--host", title: "Listen on",
-            help: "This Mac only, or every network it is on, for other devices to reach the model.",
+            flag: "--host", title: "监听范围",
+            help: "仅这台 Mac，或它所在的所有网络（供其他设备访问模型）。",
             section: .network,
-            kind: .choice(standard: "This Mac Only", choices: [("0.0.0.0", "All Networks")], custom: nil),
+            kind: .choice(standard: "仅这台 Mac", choices: [("0.0.0.0", "所有网络")], custom: nil),
             warning: { $0["--host"] != nil && $0.apiKey == nil
-                ? "Any device on these networks can use the model. Set an API key to require one." : nil }),
+                ? "这些网络上的任何设备都可使用模型。设置 API 密钥可要求验证。" : nil }),
         LaunchOption(
-            flag: "--allowed-host", title: "Allowed hostnames",
-            help: "Additional hostnames clients can use to reach this Mac, such as a DNS name.",
+            flag: "--allowed-host", title: "允许的主机名",
+            help: "客户端可用来访问这台 Mac 的其他主机名，例如 DNS 名称。",
             section: .network,
-            kind: .text(Value(prompt: "None", message: "", parse: { items($0).isEmpty ? nil : items($0).joined(separator: ", ") }),
+            kind: .text(Value(prompt: "无", message: "", parse: { items($0).isEmpty ? nil : items($0).joined(separator: ", ") }),
                         list: true)),
         LaunchOption(
-            flag: "--allowed-origin", title: "Allowed web origins",
-            help: "Web origins allowed to call the API from a browser, such as tauri://localhost.",
+            flag: "--allowed-origin", title: "允许的网页来源",
+            help: "允许从浏览器调用 API 的网页来源，例如 tauri://localhost。",
             section: .network,
-            kind: .text(Value(prompt: "None", message: "", parse: { items($0).isEmpty ? nil : items($0).joined(separator: ", ") }),
+            kind: .text(Value(prompt: "无", message: "", parse: { items($0).isEmpty ? nil : items($0).joined(separator: ", ") }),
                         list: true),
             warning: { $0["--allowed-origin"].map(items)?.contains("*") == true && $0.apiKey == nil
-                ? "Any website open in a browser can use the model. Set an API key to require one." : nil }),
+                ? "浏览器中打开的任何网站都可使用模型。设置 API 密钥可要求验证。" : nil }),
         LaunchOption(
-            flag: "--api-key", title: "API key",
-            help: "A key every request but the chat page’s must carry. Splash’s own chat and coding agents send it.",
+            flag: "--api-key", title: "API 密钥",
+            help: "除聊天页外每个请求都必须带的密钥。Splash 自己的聊天和编程智能体会发送它。",
             section: .network, kind: .secret),
         LaunchOption(
-            flag: "--no-webui", title: "Browser chat page",
-            help: "The chat page at the model’s address, for a browser.",
+            flag: "--no-webui", title: "浏览器聊天页",
+            help: "模型地址上的聊天页，供浏览器使用。",
             section: .network, kind: .toggle(on: false)),
     ]
 
     private static let api: [LaunchOption] = [
         LaunchOption(
-            flag: "--default-reasoning-effort", title: "Default thinking level",
-            help: "Used when a request leaves the thinking level unspecified. Chat has its own setting.",
+            flag: "--default-reasoning-effort", title: "默认思考级别",
+            help: "请求未指定思考级别时使用。聊天有自己的设置。",
             section: .api,
-            kind: .choice(standard: "Model’s Default",
-                          choices: [("none", "No Thinking"), ("minimal", "Minimal"), ("low", "Low"), ("medium", "Medium"),
-                                    ("high", "High"), ("xhigh", "Extra High"), ("max", "Max")], custom: nil)),
+            kind: .choice(standard: "模型默认",
+                          choices: [("none", "不思考"), ("minimal", "最少"), ("low", "低"), ("medium", "中"),
+                                    ("high", "高"), ("xhigh", "极高"), ("max", "最高")], custom: nil)),
         LaunchOption(
-            flag: "--thinking-token-budget", title: "Thinking token limit",
-            help: "Limit how many tokens the model can spend thinking unless the request specifies its own limit.",
+            flag: "--thinking-token-budget", title: "思考 token 上限",
+            help: "限制模型思考可用的 token 数，除非请求自带上限。",
             section: .api,
-            kind: .choice(standard: "No Limit", choices: [], custom: Value(prompt: "4096", message: "Tokens, a whole number.",
+            kind: .choice(standard: "无上限", choices: [], custom: Value(prompt: "4096", message: "token 数，整数。",
                                                                           parse: whole))),
         LaunchOption(
-            flag: "--thinking-end-text", title: "Thinking cutoff text",
-            help: "Text inserted at the thinking token limit. End with </think> and include no other special tokens.",
+            flag: "--thinking-end-text", title: "思考截断文本",
+            help: "到达思考 token 上限时插入的文本。以 </think> 结尾，不要包含其他特殊 token。",
             section: .api,
-            kind: .text(Value(prompt: "Model’s Default", message: "", parse: { $0.isEmpty ? nil : $0 }), list: false)),
+            kind: .text(Value(prompt: "模型默认", message: "", parse: { $0.isEmpty ? nil : $0 }), list: false)),
         LaunchOption(
-            flag: "--strict-thinking", title: "Prevent early stop during thinking",
-            help: "Ignore stop tokens during thinking. Choose “When Tools Are Available” to apply this only to requests that allow tool calls. Output limits still apply.",
+            flag: "--strict-thinking", title: "防止思考提前停止",
+            help: "思考时忽略停止 token。选择“有工具可用时”则仅对允许工具调用的请求生效。输出上限仍然有效。",
             section: .api,
-            kind: .choice(standard: "Off", choices: [("auto", "When Tools Are Available"), ("on", "Always")], custom: nil)),
+            kind: .choice(standard: "关", choices: [("auto", "有工具可用时"), ("on", "总是")], custom: nil)),
         LaunchOption(
-            flag: "--served-model-name", title: "Model aliases",
-            help: "Additional names apps can use to request this model.",
+            flag: "--served-model-name", title: "模型别名",
+            help: "应用请求此模型时可用的其他名称。",
             section: .api,
-            kind: .text(Value(prompt: "None", message: "", parse: { items($0).isEmpty ? nil : items($0).joined(separator: ", ") }),
+            kind: .text(Value(prompt: "无", message: "", parse: { items($0).isEmpty ? nil : items($0).joined(separator: ", ") }),
                         list: true)),
         LaunchOption(
-            flag: "--announce-served-name", title: "Return first alias",
-            help: "Use the first alias in API responses and list it first in the model list.",
+            flag: "--announce-served-name", title: "返回第一个别名",
+            help: "在 API 响应中使用第一个别名，并在模型列表中排第一。",
             section: .api, kind: .toggle(on: true),
-            requires: [Requirement("Add a model alias first.") { $0["--served-model-name"] != nil }]),
+            requires: [Requirement("请先添加一个模型别名。") { $0["--served-model-name"] != nil }]),
         LaunchOption(
-            flag: "--sampling-default", title: "Sampling defaults",
-            help: "The sampling of requests that set none; the Server page shows a field for each setting (`Sampling`).",
+            flag: "--sampling-default", title: "采样默认值",
+            help: "未设置采样参数的请求所用的采样；服务器页会为每项设置显示字段（`Sampling`）。",
             section: .api,
             kind: .text(Value(prompt: "temperature=0.7",
-                              message: "Name=value pairs, split at commas, each name one of \(samplingNames.formatted(.list(type: .or))); top_k a whole number.",
+                              message: "名称=值 对，用逗号分隔，每个名称须为 \(samplingNames.formatted(.list(type: .or))) 之一；top_k 为整数。",
                               parse: { samplingDefaults($0) }), list: true)),
     ]
 
     private static let requests: [LaunchOption] = [
         LaunchOption(
-            flag: "--request-timeout", title: "Request timeout",
-            help: "How long a request may wait and run before it ends with an error.",
+            flag: "--request-timeout", title: "请求超时",
+            help: "一个请求最多可等待和运行多久，超时后报错结束。",
             section: .requests,
-            kind: .choice(standard: "None", choices: [("5m", "5 Minutes"), ("30m", "30 Minutes"), ("1h", "1 Hour")],
-                          custom: duration(message: "Seconds, or with s, m or h, such as 10m."))),
+            kind: .choice(standard: "无", choices: [("5m", "5 分钟"), ("30m", "30 分钟"), ("1h", "1 小时")],
+                          custom: duration(message: "秒数，或带 s、m、h，例如 10m。"))),
         LaunchOption(
-            flag: "--shutdown-timeout", title: "Shutdown grace period",
-            help: "How long active requests have to finish when you stop or switch models. Waiting and new requests are rejected.",
+            flag: "--shutdown-timeout", title: "关停宽限期",
+            help: "停止或切换模型时，正在运行的请求有多少时间收尾。等待中和新请求会被拒绝。",
             section: .requests,
-            kind: .choice(standard: "5 Seconds", choices: [("0", "Stop Immediately"), ("10", "10 Seconds"), ("15", "15 Seconds")],
-                          custom: Value(prompt: "8", message: "Seconds, 0 to 15.", parse: { text in
+            kind: .choice(standard: "5 秒", choices: [("0", "立即停止"), ("10", "10 秒"), ("15", "15 秒")],
+                          custom: Value(prompt: "8", message: "秒数，0 到 15。", parse: { text in
                               let value = text.trimmingCharacters(in: .whitespaces)
                               return Double(value).map { (0...15).contains($0) } == true ? value : nil
                           }))),
         LaunchOption(
-            flag: "--queue-size", title: "Max total requests",
-            help: "Counts both running and waiting requests. Additional requests are rejected.",
+            flag: "--queue-size", title: "最大请求总数",
+            help: "包括正在运行和等待中的请求，超出的请求会被拒绝。",
             section: .requests,
-            kind: .choice(standard: "32", choices: [], custom: Value(prompt: "64", message: "A whole number.", parse: whole))),
+            kind: .choice(standard: "32", choices: [], custom: Value(prompt: "64", message: "整数。", parse: whole))),
         LaunchOption(
-            flag: "--max-request-size", title: "Request size",
-            help: "The largest request body, images and PDFs included.",
+            flag: "--max-request-size", title: "请求大小",
+            help: "最大的请求体，包括图片和 PDF。",
             section: .requests, kind: .choice(standard: "128 MB", choices: [], custom: size(example: "256M"))),
         LaunchOption(
-            flag: "--max-image-pixels", title: "Image pixels",
-            help: "The most pixels an image is resized to, 65,536 to 4,194,304.",
+            flag: "--max-image-pixels", title: "图片像素",
+            help: "图片缩放到的最大像素数，65,536 到 4,194,304。",
             section: .requests,
-            kind: .choice(standard: "4,194,304", choices: [], custom: Value(prompt: "1048576", message: "Pixels, 65,536 to 4,194,304.",
+            kind: .choice(standard: "4,194,304", choices: [], custom: Value(prompt: "1048576", message: "像素数，65,536 到 4,194,304。",
                                                                            parse: whole)),
-            requires: [Requirement("Turn off “Text only” to enable vision.") { !$0.textOnly }]),
+            requires: [Requirement("关闭“仅文本”以启用视觉。") { !$0.textOnly }]),
         LaunchOption(
-            flag: "--decode-share", title: "Decode-to-prefill time ratio",
-            help: "At 0.5, allow half a second of generation per second spent processing new prompts. Set to 0 to alternate one step at a time.",
+            flag: "--decode-share", title: "解码与预填充时间比",
+            help: "设为 0.5 时，每花 1 秒处理新提示，允许 0.5 秒生成。设为 0 则一步一步交替进行。",
             section: .requests,
-            kind: .choice(standard: "0.5", choices: [], custom: Value(prompt: "1", message: "A number, 0 or more.",
+            kind: .choice(standard: "0.5", choices: [], custom: Value(prompt: "1", message: "0 或更大的数。",
                                                                      parse: { Double($0).flatMap { $0 >= 0 ? String($0) : nil } }))),
         LaunchOption(
-            flag: "--allow-idle-sleep", title: "Keep Mac awake while answering",
-            help: "The Mac doesn’t sleep in the middle of an answer; the display still may.",
+            flag: "--allow-idle-sleep", title: "回答时保持 Mac 唤醒",
+            help: "回答过程中 Mac 不会休眠；显示器仍可能休眠。",
             section: .requests, kind: .toggle(on: false)),
     ]
 
     /// What the options of the SSD cache need: the cache itself.
-    private static let ssdCache = Requirement("Turn on the SSD cache by choosing a size.") { $0["--max-cache-disk"] != "0" }
+    private static let ssdCache = Requirement("选择大小以开启 SSD 缓存。") { $0["--max-cache-disk"] != "0" }
 
     /// A size typed in, as `splash serve` takes one: bytes, or a number with K, M or G.
     private static func size(example: String) -> Value {
-        Value(prompt: example, message: "A size with K, M or G, such as \(example).",
+        Value(prompt: example, message: "带 K、M 或 G 的大小，例如 \(example)。",
               parse: { text in
                   let value = text.trimmingCharacters(in: .whitespaces).uppercased().replacing(/\s+/, with: "")
                   return value.wholeMatch(of: /\d+(\.\d+)?[KMG]|\d+/) != nil ? value : nil
@@ -793,23 +793,23 @@ enum Sampling {
 
     /// Those shown first, whose defaults a model's family publishes.
     static let main = [
-        Setting(name: "temperature", title: "Temperature", help: "How freely the model picks its words: 0 always takes the likeliest, higher values vary more.",
-                neutral: "1", message: "A number from 0 to 2.", accepts: { 0...2 ~= $0 }),
-        Setting(name: "top_p", title: "Top P", help: "Picks only among the likeliest words that together make up this share of the probability.",
-                neutral: "1", message: "A number above 0, up to 1.", accepts: { $0 > 0 && $0 <= 1 }),
-        Setting(name: "top_k", title: "Top K", help: "Picks only among this many of the likeliest words; 0 sets no limit.",
-                neutral: "0", message: "A whole number, 0 for no limit.", accepts: { $0 >= -1 && $0 == $0.rounded() }),
+        Setting(name: "temperature", title: "温度", help: "模型选词的自由程度：0 总是选最可能的词，数值越高变化越多。",
+                neutral: "1", message: "0 到 2 的数。", accepts: { 0...2 ~= $0 }),
+        Setting(name: "top_p", title: "Top P", help: "只在合计占此概率比例的最可能词中挑选。",
+                neutral: "1", message: "大于 0、最大 1 的数。", accepts: { $0 > 0 && $0 <= 1 }),
+        Setting(name: "top_k", title: "Top K", help: "只在这么多个最可能词中挑选；0 表示无上限。",
+                neutral: "0", message: "整数，0 表示无上限。", accepts: { $0 >= -1 && $0 == $0.rounded() }),
     ]
     /// The others, under More sampling options.
     static let more = [
-        Setting(name: "presence_penalty", title: "Presence penalty", help: "Makes words already used less likely, however often they were.",
-                neutral: "0", message: "A number from -2 to 2.", accepts: { -2...2 ~= $0 }),
-        Setting(name: "frequency_penalty", title: "Frequency penalty", help: "Makes words less likely the more often they were used.",
-                neutral: "0", message: "A number from -2 to 2.", accepts: { -2...2 ~= $0 }),
-        Setting(name: "repetition_penalty", title: "Repetition penalty", help: "Divides the likelihood of words already in the conversation; 1 changes nothing.",
-                neutral: "1", message: "A number above 0.", accepts: { $0 > 0 }),
-        Setting(name: "min_p", title: "Min P", help: "Drops words less likely than this share of the likeliest one.",
-                neutral: "0", message: "A number from 0 to 1.", accepts: { 0...1 ~= $0 }),
+        Setting(name: "presence_penalty", title: "存在惩罚", help: "降低已用过的词的可能性，不论用了多少次。",
+                neutral: "0", message: "-2 到 2 的数。", accepts: { -2...2 ~= $0 }),
+        Setting(name: "frequency_penalty", title: "频率惩罚", help: "词用得越频繁，可能性降得越多。",
+                neutral: "0", message: "-2 到 2 的数。", accepts: { -2...2 ~= $0 }),
+        Setting(name: "repetition_penalty", title: "重复惩罚", help: "除以对话中已出现词的可能性；1 表示不改变。",
+                neutral: "1", message: "大于 0 的数。", accepts: { $0 > 0 }),
+        Setting(name: "min_p", title: "Min P", help: "丢弃可能性低于最可能词此比例的词。",
+                neutral: "0", message: "0 到 1 的数。", accepts: { 0...1 ~= $0 }),
     ]
 
     /// The settings kept in `stored`, the option's value, by name.
@@ -841,8 +841,8 @@ enum Sampling {
     /// that the model's default applies.
     static func placeholder(_ setting: Setting, _ family: ModelFamily) -> String {
         guard main.contains(where: { $0.name == setting.name }) else { return setting.neutral }
-        guard let value = family.sampling?[setting.name] else { return "Model’s Default" }
-        if setting.name == "top_k", value <= 0 { return "Off" }
+        guard let value = family.sampling?[setting.name] else { return "模型默认" }
+        if setting.name == "top_k", value <= 0 { return "关" }
         return Int(exactly: value).map(String.init) ?? String(value)
     }
 }
@@ -852,7 +852,7 @@ enum Sampling {
 /// lowest preset matches LEAST_GPU_SHARE_PERCENT in the server.
 enum GpuShare {
     static let least = 50
-    static let presets = [(value: "75", title: "Balanced"), (value: String(least), title: "Power Saver")]
+    static let presets = [(value: "75", title: "均衡"), (value: String(least), title: "省电")]
 }
 
 /// How far apart, in tokens, the SSD cache writes a conversation's earlier turns
@@ -873,7 +873,7 @@ enum ContextLength {
 
     /// A length as the menu names it: 32K tokens, 1M tokens, 100,000 tokens.
     static func title(_ tokens: Int) -> String {
-        "\(figure(tokens)) tokens"
+        "\(figure(tokens)) 个 token"
     }
 
     /// A length in short: 32K, 1M, 100,000.
@@ -891,18 +891,18 @@ enum ContextLength {
     /// What the sheet that asks for a length says, for a model of `family`: the most it serves,
     /// and whether YaRN stretches its own window that far.
     static let message: @Sendable (ModelFamily) -> String = { family in
-        let units = "Tokens, with K for 1024 or M for a million"
+        let units = "token 数，K 表示 1024，M 表示一百万"
         guard let window = family.contextTokens, let most = family.maxContextTokens else {
-            return "\(units), such as 100K or 1M. \(yarn(nil))"
+            return "\(units)，例如 100K 或 1M。\(yarn(nil))"
         }
-        guard most > window else { return "\(units), such as 100K; at most \(figure(window)), the model’s own window." }
-        return "\(units), such as 100K or 1M; at most \(figure(most)). \(yarn(window))"
+        guard most > window else { return "\(units)，例如 100K；最多 \(figure(window))，即模型自身窗口。" }
+        return "\(units)，例如 100K 或 1M；最多 \(figure(most))。\(yarn(window))"
     }
 
     /// What a length past a model's own window `window`, which YaRN stretches, costs: one sentence,
     /// the window named where it is known.
     static func yarn(_ window: Int?) -> String {
-        "Past the model’s own window\(window.map { ", \(figure($0))," } ?? "") it stretches it with YaRN, which changes answers at every length."
+        "超过模型自身窗口\(window.map { ", \(figure($0))," } ?? "")，它会用 YaRN 拉伸窗口，这会改变每个长度下的回答。"
     }
 
     /// The most context `splash serve` takes, its MAX_CONTEXT_TOKENS, which a test holds this
@@ -927,12 +927,12 @@ struct Keychain: Sendable {
     static let app = Keychain(service: "Splash")
 
     let service: String
-    var account = "API key"
+    var account = "API 密钥"
 
     /// Why the Keychain didn't read or keep the key.
     struct Failure: LocalizedError {
         let status: OSStatus
-        var errorDescription: String? { SecCopyErrorMessageString(status, nil) as String? ?? "Keychain error \(status)." }
+        var errorDescription: String? { SecCopyErrorMessageString(status, nil) as String? ?? "钥匙串错误 \(status)。" }
     }
 
     private var query: [CFString: Any] {
